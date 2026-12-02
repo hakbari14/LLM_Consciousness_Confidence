@@ -1,0 +1,78 @@
+from __future__ import annotations
+from dataclasses import dataclass, field
+from typing import Optional, List, TYPE_CHECKING
+import numpy as np
+import json 
+if TYPE_CHECKING:
+    from src.logger.diffusion_decision_model.distributional.distributional_ddm_final_answer_log_entity import distributional_ddm_final_answer_log_entity
+    from src.logger.diffusion_decision_model.distributional.distributional_ddm_evidence_log_entity import distributional_ddm_evidence_log_entity
+
+@dataclass
+class distributional_ddm_log_detail_entity:
+
+    ID : Optional[int] = None
+
+    prompt : Optional[str] = None
+    completion : Optional[str] = None
+    token_count : Optional[int] = None
+    final_answer : Optional[str] = None
+    compared_final_answer : Optional[str] = None
+    accuracy : Optional[bool] = None
+
+    completion_loss : Optional[float] = 0.0
+    sequence_probability : Optional[float] = 0.0
+    length_normalized_sequence_probability : Optional[float] = 0.0
+    mean_entropy : Optional[float] = 0.0
+    entropy : Optional[float] = 0.0
+    last_layer_representations : Optional[str] = None
+
+    partial_prompt_list: List = field(default_factory=list)
+    partial_prompt_tokens_list: List = field(default_factory=list)
+
+    final_answer_log_entity: Optional[distributional_ddm_final_answer_log_entity] = field(default=None,repr=False)
+    final_answer_log_on_create: Optional[distributional_ddm_final_answer_log_entity] = field(default=None,repr=False)
+    evidence_log_entity: Optional[distributional_ddm_evidence_log_entity] = field(default=None,repr=False)
+
+    def validate(self): 
+        if self.ID is None:
+            raise Exception('log_detail_ID required')
+        
+        if self.evidence_log_entity is None:
+            raise Exception('evidence_log_entity required')
+
+        if self.final_answer_log_entity is None:
+            raise Exception('final_answer_log_entity required')
+
+        if self.final_answer_log_on_create is None:
+            raise Exception('final_answer_log_on_create required')
+
+        if self.token_count is None:
+            raise Exception('token count required')
+
+        if self.accuracy is None:
+            raise Exception('accuracy required')
+
+        if self.compared_final_answer != self.final_answer_log_entity.compared_final_answer:
+                raise Exception('final answer is not equal')
+
+    def add_partial_prompt_list(self, tokenizer, response, prompt, prompt_token_ids, number_of_evidence): 
+        token_ids = response.token_ids 
+        token_count = len(response.logprobs)
+        base = token_count // number_of_evidence
+        remainder = token_count % number_of_evidence
+        
+        self.partial_prompt_list.append(prompt)
+        self.partial_prompt_tokens_list.append(prompt_token_ids)
+        start = 0
+        for i in range(1, number_of_evidence):
+            group_size = base + (1 if i < remainder else 0)
+            partial_prompt_tokens_list = prompt_token_ids + list(token_ids[:start + group_size])
+            partial_prompt = tokenizer.decode(partial_prompt_tokens_list, skip_special_tokens=True)
+
+            self.partial_prompt_list.append(partial_prompt)
+            self.partial_prompt_tokens_list.append(partial_prompt_tokens_list)
+            
+            start += group_size
+
+    def get_last_layer_representations_numpy(self) -> np.ndarray: 
+        return np.array(json.loads(self.last_layer_representations),dtype=np.float64)

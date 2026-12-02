@@ -1,9 +1,10 @@
 from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig)
-from src.logger.diffusion_decision_model.distributional.distributional_diffusion_decision_model_log_entity import distributional_diffusion_decision_model_log_entity
-from src.logger.diffusion_decision_model.distributional.distributional_diffusion_decision_model_evidence_log_entity import distributional_diffusion_decision_model_evidence_log_entity
-from src.logger.diffusion_decision_model.distributional.distributional_diffusion_decision_model_log_detail_entity import distributional_diffusion_decision_model_log_detail_entity
+from src.logger.diffusion_decision_model.distributional.distributional_ddm_log_entity import distributional_ddm_log_entity
+from src.logger.diffusion_decision_model.distributional.distributional_ddm_final_answer_log_entity import distributional_ddm_final_answer_log_entity
+from src.logger.diffusion_decision_model.distributional.distributional_ddm_evidence_log_entity import distributional_ddm_evidence_log_entity
+from src.logger.diffusion_decision_model.distributional.distributional_ddm_log_detail_entity import distributional_ddm_log_detail_entity
 from src.diffusion_decision_model.distributional.distributional_ddm_prompt_entity import distributional_ddm_prompt_entity
-from src.logger.diffusion_decision_model.distributional.distributional_diffusion_decision_model_logger import distributional_diffusion_decision_model_logger
+from src.logger.diffusion_decision_model.distributional.distributional_ddm_logger import distributional_ddm_logger
 from src.datasets.dataset_handler import dataset_handler
 from src.utils.utility import my_utils
 from abc import ABC, abstractmethod
@@ -22,6 +23,7 @@ import pandas as pd
 import torch.nn.functional as F
 import gc
 import json 
+from math import ceil
 
 logging.basicConfig(
     filename="error.log",
@@ -58,8 +60,9 @@ class distributional_diffusion_decision_model(ABC):
         for run_number in range(from_run_number,to_run_number):
             print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
             
-            log_list: list[distributional_diffusion_decision_model_log_entity] = self.generate_response()
-            log_list = self.generate_self_consistency(log_list)
+            number_of_samples: int = 10
+            log_list: list[distributional_ddm_log_entity] = self.generate_response(number_of_samples = number_of_samples)
+            log_list = self.generate_self_consistency(log_list, number_of_samples = number_of_samples)
             
             logger = self.create_logger(run_number)
             logger.add_to_buffer_list(log_list)
@@ -85,69 +88,32 @@ class distributional_diffusion_decision_model(ABC):
         for run_number in range(from_run_number,to_run_number):
             print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
             logger = self.create_logger(run_number)
-            df = pd.read_csv(logger.get_log_file_name())
-            
+            df = pd.read_csv(logger.get_samples_log_file_name())
+           
             df = self.calculate_baseline_features(df)
             
-            df.to_csv(logger.get_log_file_name(), index=False)            
+            df.to_csv(logger.get_samples_log_file_name(), index=False)            
             print(f"{'*' * 210}")
             
         self.released_gpu_memory()
-
-    def evidence_features_extractor(self, from_run_number: int , to_run_number: int) -> None:
-        bnb_config = BitsAndBytesConfig(
-        load_in_4bit = True,
-        bnb_4bit_quant_type = "nf4",
-        bnb_4bit_compute_dtype = getattr(torch, "bfloat16"),
-        bnb_4bit_use_double_quant = False,
-        )
-        self.model = AutoModelForCausalLM.from_pretrained(self.modelname, quantization_config = bnb_config)
-        self.model.config.use_cache = False
-        self.model.config.pretraining_tp = 1        
-        self.tokenizer = AutoTokenizer.from_pretrained(self.modelname)
-
-        print(f"{'*' * 100}  {self.modelname}  {'*' * 100}")
-        for run_number in range(from_run_number,to_run_number):
-            print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
-            logger = self.create_logger(run_number)
-            df = pd.read_csv(logger.get_log_file_name())
-            df_evidence = pd.read_csv(logger.get_evidence_log_file_name())
-            
-            df_evidence = self.calculate_evidence_features(df, df_evidence)
-            
-            df_evidence.to_csv(logger.get_evidence_log_file_name(), index=False)            
-            print(f"{'*' * 210}")
-            
-        self.released_gpu_memory()
-
-    def calculate_accracy(self, run_number: int, quartile_param = 0.9) -> None:
-        logger = self.create_logger(run_number)
-        df = pd.read_csv(logger.get_log_file_name())
-        accuracy = round(df["Accuracy"].mean() * 100, 2)
-        token_count = round(df["Token_Count"].mean(), 2)
-
-        quartile_token_Count = round(df["Token_Count"].quantile(quartile_param),2)
-        mask = (df["Token_Count"] > quartile_token_Count) & (df["Accuracy"] == True)
-        new_accuracy = round((0.01 * len(df) * accuracy - int(mask.sum())) / len(df),2)
-        print(f"Records = {len(df)}, Accuracy = {accuracy}, token count = {token_count}, quartile_param = {quartile_param}, quartile_token_Count = {quartile_token_Count}, new_accuracy = {new_accuracy}") 
-               
 
     @torch.inference_mode()
-    def generate_response(self, batch_size = 128) -> list[distributional_diffusion_decision_model_log_entity]: 
+    def generate_response(self, number_of_samples: int, batch_size: int = 128) -> list[distributional_ddm_log_entity]: 
         print(f"{'*' * 100}  Generate Response {'*' * 100}")
         _, test_dataset = self.get_dataset().preprocess_dataset()
 
         sampling_params = SamplingParams(
                 max_tokens=self.get_max_new_tokens(), 
-                temperature=0.2, 
-                n = 1, 
+                temperature=1.0, 
+                n = number_of_samples, 
                 top_p= 0.9, 
                 top_k=50,
                 logprobs=1
             )
         
-        log_list: list[distributional_diffusion_decision_model_log_entity] = []
+        log_list: list[distributional_ddm_log_entity] = []
         idx: int = 0
+        batch_size = ceil(batch_size / number_of_samples)
         for i in tqdm(range(0, len(test_dataset), batch_size), desc="Processing Batches", unit="step"):
             batch_dict = test_dataset[i : i + batch_size]
 
@@ -173,9 +139,8 @@ class distributional_diffusion_decision_model(ABC):
                     question = question_list[j]
                     x = batch[j]
                     
-                    log = distributional_diffusion_decision_model_log_entity()
+                    log = distributional_ddm_log_entity()
                     log.ID = idx
-                    log.index = idx
                     log.x = x
                     log.sample_ID = sample_ID
                     log.problem_id = problem_id
@@ -185,153 +150,147 @@ class distributional_diffusion_decision_model(ABC):
                     log.target = target
                     
                     if output.outputs is None: continue
-                    response = output.outputs[0]
-                    # Stopped by the token limit: the answer was never finished, so whatever is read from the cut text is not the model's answer.
-                    if response.finish_reason == 'length': continue
-                    completion = response.text
+                    for index in range(number_of_samples):
+                        response = output.outputs[index]
+                        # Stopped by the token limit: the answer was never finished, so whatever is read from the cut text is not the model's answer.
+                        if response.finish_reason == 'length': continue
+                        completion = response.text
+                        
+                        try:
+                            final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(prompt, str(completion), target)
+                            if final_answer is None or compared_final_answer is None: continue
+                            
+                            final_answer_log: distributional_ddm_final_answer_log_entity = log.find_or_create_final_answer_log(final_answer, compared_final_answer, accuracy, number_of_evidence= self.number_of_evidence)
+                            evidence_log: distributional_ddm_evidence_log_entity = final_answer_log.find_evidence_log(evidence_number = 0)
+                            
+                            log_detail = distributional_ddm_log_detail_entity()
+                            log_detail.ID = index
+                            log_detail.prompt = prompt
+                            log_detail.completion = completion
+                            log_detail.token_count = len(response.token_ids)
+                            log_detail.final_answer = final_answer
+                            log_detail.compared_final_answer = compared_final_answer
+                            log_detail.accuracy = accuracy
+                            log_detail.completion_loss = my_utils.get_loss_from_vllm_output(response)
+                            
+                            log_detail.final_answer_log_entity = final_answer_log
+                            log_detail.final_answer_log_on_create = final_answer_log
+                            final_answer_log.add_self_consistency_list(log_detail)
+                            log_detail.evidence_log_entity = evidence_log
+                            
+                            log_detail.add_partial_prompt_list(self.tokenizer, response, prompt, list(output.prompt_token_ids), self.number_of_evidence)
+                            
+                            
+                        except Exception as e:
+                            logging.exception("An exception occurred")                        
+                            print(f"[WARN]: {e}")
+                            traceback.print_exc()                        
                     
-                    log.completion = completion
-                    log.token_count = len(response.token_ids)
-                    log.completion_loss = my_utils.get_loss_from_vllm_output(response)
-
-                    try:
-                        final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(prompt, str(completion), target)
-                        if final_answer is None or compared_final_answer is None: continue
-                        log.final_answer = final_answer
-                        log.compared_final_answer = compared_final_answer
-                        log.accuracy = accuracy
-                        log = self.add_evidence_list_and_self_consistency_log(log, response, list(output.prompt_token_ids))
-                        
-                        idx += 1
-                        log_list.append(log)    
-                        
-                    except Exception as e:
-                        logging.exception("An exception occurred")                        
-                        print(f"[WARN]: {e}")
-                        traceback.print_exc()                        
+                    if len(log.final_answer_list) == 0: continue
+                    log.validate()
+                    idx += 1
+                    log_list.append(log)    
 
             except Exception as e:
                 logging.exception("An exception occurred")                        
                 print(f"[WARN]: {e}")
                 traceback.print_exc()                        
         
-        accuracy = sum(log.accuracy for log in log_list) / len(log_list) * 100                
-        print(f"Accuracy = {accuracy}, log_list size = {len(log_list)}")
-        
+        self.print_generate_response(log_list)
         return log_list
 
     @torch.inference_mode()
-    def generate_self_consistency(self, log_list: list[distributional_diffusion_decision_model_log_entity]) -> list[distributional_diffusion_decision_model_log_entity]: 
+    def generate_self_consistency(self, log_list: list[distributional_ddm_log_entity], number_of_samples: int) -> list[distributional_ddm_log_entity]: 
         print(f"{'*' * 100}  Generate Self Consistency {'*' * 100}")
-
-        prompt_list: list[distributional_ddm_prompt_entity] = []
-        for log in log_list: 
-            for evidence_log in log.evidence_list:
-                samples_list: list[distributional_diffusion_decision_model_log_detail_entity] = log.random_sample(evidence_log.number_of_samples)
-                
+        
+        for evidence_number in range(1, self.number_of_evidence):
+            print(f"{'*' * 100}  Evidence Number {evidence_number} {'*' * 100}")
+            prompt_list: list[distributional_ddm_prompt_entity] = []
+            for log in log_list: 
+                samples_list: list[distributional_ddm_log_detail_entity] = log.sample_details(number_of_samples = number_of_samples)
                 for sample in samples_list:
                     prompt_entity = distributional_ddm_prompt_entity()
-                    prompt_entity.log = log
-                    prompt_entity.evidence_log = evidence_log
-                    prompt_entity.partial_prompt = sample.partial_prompt_list[evidence_log.index]
-                    prompt_entity.partial_prompt_tokens = sample.partial_prompt_tokens_list[evidence_log.index]
+                    prompt_entity.sample = sample
+                    prompt_entity.evidence_number = evidence_number
+                    prompt_entity.partial_prompt = sample.partial_prompt_list[evidence_number]
+                    prompt_entity.partial_prompt_tokens = sample.partial_prompt_tokens_list[evidence_number]
                     prompt_list.append(prompt_entity)
         
-        batch_size = 128
-        sampling_params = SamplingParams(
-                max_tokens=self.get_max_new_tokens(), 
-                temperature=1.0, 
-                n = 1, 
-                top_p= 0.9, 
-                top_k=50, 
-                logprobs=1
-            )
-        new_log_detail_list: list[distributional_diffusion_decision_model_log_detail_entity] = []
-        for i in tqdm(range(0, len(prompt_list), batch_size), desc="Processing Batches", unit="step"):
-            batch: list[distributional_ddm_prompt_entity] = prompt_list[i : i + batch_size]        
-
-            try:
-                # A rollout continues the very tokens of the original prompt and of the response so
-                # far.  Building the prompt again from the question gave the rollouts another
-                # instruction or another chat format than the response they are compared with.
-                # prompt_list is the same prompt as text, for the log.
-                
-                token_prompt_list = [{'prompt_token_ids': prompt_entity.partial_prompt_tokens} for prompt_entity in batch]
-                outputs = self.model.generate(token_prompt_list, sampling_params, use_tqdm=False)
-                for j, output in enumerate(outputs):
-                    if output.outputs is None: continue
-                    prompt_entity = batch[j]
-                    log_detail_index = prompt_entity.get_next_log_detail_index()
-                                        
-                    response = output.outputs[0]
-                    completion = response.text
-
-                    log_detail = distributional_diffusion_decision_model_log_detail_entity()
-                    
-                    log_detail.log_index = prompt_entity.log.index
-                    log_detail.evidence_index = prompt_entity.evidence_log.index
-                    log_detail.index = log_detail_index
-                    
-                    log_detail.prompt = prompt_entity.partial_prompt
-                    log_detail.completion = completion
-                    log_detail.token_count = len(response.token_ids)
-                    log_detail.loss = my_utils.get_loss_from_vllm_output(response)
-                    
-                    try:
-                        final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(prompt_entity.partial_prompt, str(completion), prompt_entity.log.final_answer)
-                        log_detail.final_answer = final_answer
-                        log_detail.compared_final_answer = compared_final_answer
-                        log_detail.accuracy = accuracy
-                        log_detail.add_partial_prompt_list(self.tokenizer, response, prompt_entity.partial_prompt, list(output.prompt_token_ids), self.number_of_evidence)
-
-                    except Exception as e:
-                        log_detail.accuracy = False
-                        logging.exception("An exception occurred")                        
-                        print(f"[WARN]: generate_self_consistency {e}")
-                        traceback.print_exc()                        
-                    
-                    prompt_entity.log.add_self_consistency_list(log_detail)
-                    new_log_detail_list.append(log_detail)
-
-            except Exception as e:
-                logging.exception("An exception occurred")                        
-                print(f"[WARN]: generate_self_consistency {e}")
-                traceback.print_exc()                        
-
-        groups = defaultdict(list)
-        for new_log_detail in new_log_detail_list:
-            key = (new_log_detail.log_index, new_log_detail.evidence_index)
-            groups[key].append(new_log_detail)
+            batch_size = 128
+            sampling_params = SamplingParams(
+                    max_tokens=self.get_max_new_tokens(), 
+                    temperature=1.0, 
+                    n = 1, 
+                    top_p= 0.9, 
+                    top_k=50, 
+                    logprobs=1
+                )
             
-        for (log_index, evidence_index), items in groups.items():
-            if len(items) == 0: continue
-            
-            filtered = list(filter(lambda x: x.log.ID == log_index and x.evidence_log.index == evidence_index , prompt_list))
-            if filtered is None or len(filtered) == 0: continue
-            
-            prompt_entity: distributional_ddm_prompt_entity = filtered[0]
-            evidence_log: distributional_diffusion_decision_model_evidence_log_entity = prompt_entity.evidence_log
-            true_count = sum(x.accuracy for x in items)
-            evidence_log.evidence_accumulation_self_consistency = (true_count + 1.0) / (len(items) + 1.0)
+            for i in tqdm(range(0, len(prompt_list), batch_size), desc="Processing Batches", unit="step"):
+                batch: list[distributional_ddm_prompt_entity] = prompt_list[i : i + batch_size]        
 
-            losses = [
-                x.loss
-                for x in items
-                if x.accuracy and x.loss is not None
-            ]
-            evidence_log.evidence_accumulation_loss = float(np.mean(losses))
+                try:
+                    token_prompt_list = [{'prompt_token_ids': prompt_entity.partial_prompt_tokens} for prompt_entity in batch]
+                    outputs = self.model.generate(token_prompt_list, sampling_params, use_tqdm=False)
+                    for j, output in enumerate(outputs):
+                        if output.outputs is None: continue
+                        prompt_entity = batch[j]
+                        log = prompt_entity.sample.final_answer_log_entity.log_entity
+                                            
+                        response = output.outputs[0]
+                        completion = response.text
 
+                        try:
+                            log_detail = distributional_ddm_log_detail_entity()
+                            
+                            log_detail.ID = log.get_next_log_detail_ID()
+                            log_detail.prompt = prompt_entity.partial_prompt
+                            log_detail.completion = completion
+                            log_detail.token_count = len(response.token_ids)
+                            log_detail.completion_loss = my_utils.get_loss_from_vllm_output(response)
+
+                            final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(prompt_entity.partial_prompt, str(completion), log.target)
+                            if final_answer is None or compared_final_answer is None: continue
+                            
+                            log_detail.final_answer = final_answer
+                            log_detail.compared_final_answer = compared_final_answer
+                            log_detail.accuracy = accuracy
+                            
+                            final_answer_log = log.find_final_answer_log(compared_final_answer)
+                            if final_answer_log is None: continue
+                            
+                            log_detail.final_answer_log_entity = final_answer_log
+                            log_detail.final_answer_log_on_create = prompt_entity.sample.final_answer_log_entity
+                            
+                            log_detail.evidence_log_entity = final_answer_log.find_evidence_log(prompt_entity.evidence_number)
+                            log_detail.add_partial_prompt_list(self.tokenizer, response, prompt_entity.partial_prompt, list(output.prompt_token_ids), self.number_of_evidence)
+                            
+                            final_answer_log.add_self_consistency_list(log_detail)
+
+                        except Exception as e:
+                            log_detail.accuracy = False
+                            logging.exception("An exception occurred")                        
+                            print(f"[WARN]: generate_self_consistency {e}")
+                            traceback.print_exc()                        
+
+                except Exception as e:
+                    logging.exception("An exception occurred")                        
+                    print(f"[WARN]: generate_self_consistency {e}")
+                    traceback.print_exc()                        
+
+            for log in log_list: 
+                log = self.calculate_final_answer_prob_loss(log, evidence_number, number_of_samples)
+                log = self.calculate_cross_answer_attraction(log, evidence_number, number_of_samples)
+            
         for log in log_list: 
-            for i in range(1, len(log.evidence_list)):
-                current = log.evidence_list[i]
-                previous = log.evidence_list[i - 1]
-                current.delta_evidence_self_consistency = current.evidence_accumulation_self_consistency - previous.evidence_accumulation_self_consistency
-                current.delta_evidence_loss = previous.evidence_accumulation_loss - current.evidence_accumulation_loss
-                current.delta_evidence_avg_prob = current.evidence_accumulation_avg_prob - previous.evidence_accumulation_avg_prob
-            
-            self.calculate_self_consistency_first_evidence_log(log)
+            for log_final_answer in log.final_answer_list:
+                for i in range(1, len(log_final_answer.evidence_list)):
+                    current = log_final_answer.evidence_list[i]
+                    previous = log_final_answer.evidence_list[i - 1]
+                    current.evidence_gain = current.final_answer_prob - previous.final_answer_prob
+                    current.evidence_gain_loss = previous.final_answer_loss - current.final_answer_loss
+                    current.attraction_gain = current.cross_answer_attraction - previous.cross_answer_attraction
             self.calculate_self_consistency_majority_vote_first_evidence_log(log)
-            self.calculate_self_consistency_last_evidence_log(log)
             self.calculate_self_consistency_majority_vote_last_evidence_log(log)
 
         return log_list
@@ -339,7 +298,15 @@ class distributional_diffusion_decision_model(ABC):
     def calculate_baseline_features(self, df: pd.DataFrame) -> pd.DataFrame:
         df = self.create_columns_baseline_features(df)
 
-        for index, row in tqdm(df.iterrows(), total=len(df)):
+        number_of_samples: int = 10
+        sampled_df = (
+            df.groupby(
+                ["Sample_ID", "Final_Answer_Log_ID"],
+                group_keys=False
+            ).apply(lambda group: group.sample(n = min(number_of_samples, len(group)), replace=False))
+        )
+
+        for index, row in tqdm(sampled_df.iterrows(), total=len(sampled_df)):
             prompt = df.loc[index, "Prompt"]
             completion = df.loc[index, "Completion"]
             
@@ -401,94 +368,112 @@ class distributional_diffusion_decision_model(ABC):
 
         return df 
     
-    def calculate_evidence_features(self, df: pd.DataFrame, df_evidence: pd.DataFrame) -> pd.DataFrame:
-        results = [] 
-        for index, row in tqdm(df.iterrows(), total=len(df)):
-            sample_ID = df.loc[index, "Sample_ID"]
-            prompt = df.loc[index, "Prompt"]
-            completion = df.loc[index, "Completion"]
+    def calculate_final_answer_prob_loss(self, log: distributional_ddm_log_entity, evidence_number: int, number_of_samples: int) -> distributional_ddm_log_entity:
+        detail_list: list[distributional_ddm_log_detail_entity] = []
+        for final_answer_log in log.final_answer_list:
+            for log_detail in final_answer_log.self_consistency_list:
+                evidence = log_detail.evidence_log_entity
+                if evidence.number == evidence_number:
+                    detail_list.append(log_detail)
             
-            with torch.inference_mode():
-                try:
-                    device = next(self.model.parameters()).device
-                    
-                    inputs = self.tokenizer(prompt + completion, return_tensors='pt')
-                    inputs = {k: v.to(device) for k, v in inputs.items()}
-                    input_ids = inputs["input_ids"]
-
-                    prompt_length = self.tokenizer(prompt, return_tensors='pt')["input_ids"].shape[1]
-                    prompt_completion_length = input_ids.shape[1]
-
-                    outputs = self.model(**inputs, labels=inputs["input_ids"])
-                    logits = outputs.logits
-
-                    shift_logits = logits[:, :-1, :]
-                    shift_labels = input_ids[:, 1:]
-
-                    log_probs = F.log_softmax(shift_logits, dim=-1)
-                    probs = torch.exp(log_probs)
-
-                    token_count = prompt_completion_length - prompt_length
-                    base = token_count // (self.number_of_evidence + 1)
-                    remainder = token_count % (self.number_of_evidence + 1)
-                    
-                    start = prompt_length - 1
-                    old_evidence_accumulation_avg_prob = 0.0
-                    for i in range(1, self.number_of_evidence):
-                        group_size = base + (1 if i < remainder else 0)
-                        evidence_index = i
-                        evidence_token_count = group_size
-                        token_probs = []
-                        for t in range(start, start + evidence_token_count):
-                            true_token_id = shift_labels[0, t].item()
-                            prob = probs[0, t, true_token_id].item()
-                            token_probs.append(prob)
-
-                        evidence_accumulation_avg_prob = sum(token_probs) / len(token_probs) if len(token_probs) != 0 else 0.0
-                        results.append({
-                            "Sample_ID": sample_ID,
-                            "Evidence_Index": evidence_index,
-                            "Evidence_Token_Count": evidence_token_count,
-                            "Evidence_Accumulation_Avg_Prob": evidence_accumulation_avg_prob,
-                            "Delta_Evidence_Avg_Prob": evidence_accumulation_avg_prob - old_evidence_accumulation_avg_prob
-                        })                        
-                        start = start + evidence_token_count
-                        old_evidence_accumulation_avg_prob = evidence_accumulation_avg_prob
-
-                except Exception as e:
-                    logging.exception("An exception occurred")                        
-                    print(f"[WARN]: {e}")
-                    traceback.print_exc()                        
-                finally:            
-                    del outputs, logits
-                    del inputs, input_ids
-                    del shift_logits, shift_labels, probs, log_probs
-                    gc.collect()
-                    torch.cuda.empty_cache()
-
-        df_evidence['Evidence_Token_Count'] = np.nan
-        df_evidence['Evidence_Token_Count'] = df_evidence['Evidence_Token_Count'].astype('Int64')
-        df_evidence['Evidence_Accumulation_Avg_Prob'] = np.nan
-        df_evidence['Evidence_Accumulation_Avg_Prob'] = df_evidence['Evidence_Accumulation_Avg_Prob'].astype('float64')
-        df_evidence['Delta_Evidence_Avg_Prob'] = np.nan
-        df_evidence['Delta_Evidence_Avg_Prob'] = df_evidence['Delta_Evidence_Avg_Prob'].astype('float64')
-        for index, row in df_evidence.iterrows():
-            sample_ID = df_evidence.loc[index, "Sample_ID"]
-            evidence_index = df_evidence.loc[index, "Evidence_Index"]
-            filter_list = list(filter(lambda x: x["Sample_ID"] == sample_ID and x["Evidence_Index"] == evidence_index , results))
-            if len(filter_list) != 0: 
-                item = filter_list[0]
-                df_evidence.at[index, "Evidence_Token_Count"] = item["Evidence_Token_Count"]
-                df_evidence.at[index, "Evidence_Accumulation_Avg_Prob"] = item["Evidence_Accumulation_Avg_Prob"]
-                df_evidence.at[index, "Delta_Evidence_Avg_Prob"] = item["Delta_Evidence_Avg_Prob"]
-            else: 
-                df_evidence.at[index, "Evidence_Token_Count"] = 0
-                df_evidence.at[index, "Evidence_Accumulation_Avg_Prob"] = 0.0
-                df_evidence.at[index, "Delta_Evidence_Avg_Prob"] = 0.0
+        final_answer_groups = defaultdict(list)
+        for log_detail in detail_list:
+            final_answer_groups[log_detail.final_answer_log_on_create.ID].append(log_detail)
+        
+        for final_answer_ID, detail_list in final_answer_groups.items():
+            final_answer_log = log.find_final_answer_log_by_ID(final_answer_ID)
+            evidence_log = final_answer_log.find_evidence_log(evidence_number)
+            if evidence_log is None: continue
             
+            evidence_log.final_answer_prob = len(detail_list) / number_of_samples
+            losses = [
+                x.completion_loss
+                for x in detail_list
+                if x.completion_loss is not None
+            ]
+            evidence_log.final_answer_loss = float(np.mean(losses))
+                
+        return log
+    
+    def calculate_cross_answer_attraction(self, log: distributional_ddm_log_entity, evidence_number: int, number_of_samples: int) -> distributional_ddm_log_entity:
+        detail_list: list[distributional_ddm_log_detail_entity] = []
+        for final_answer_log in log.final_answer_list:
+            for log_detail in final_answer_log.self_consistency_list:
+                if log_detail.final_answer_log_on_create.ID == log_detail.final_answer_log_entity.ID: 
+                    continue
+                    
+                evidence = log_detail.evidence_log_entity
+                if evidence.number == evidence_number:
+                    detail_list.append(log_detail)
+                
+        final_answer_groups = defaultdict(list)
+        for log_detail in detail_list:
+            final_answer_groups[log_detail.final_answer_log_entity.ID].append(log_detail)
 
-        return df_evidence 
+        for final_answer_ID, detail_list in final_answer_groups.items():
+            final_answer_log = log.find_final_answer_log_by_ID(final_answer_ID)
+            evidence_log = final_answer_log.find_evidence_log(evidence_number)
+            if evidence_log is None: continue
+            
+            evidence_log.cross_answer_attraction = len(detail_list) / (number_of_samples * len(log.final_answer_list))
 
+        return log
+    
+    def calculate_self_consistency_majority_vote_first_evidence_log(self, log: distributional_ddm_log_entity) -> distributional_ddm_log_entity:
+        answers = [
+            log_detail.compared_final_answer
+            for final_answer_log in log.final_answer_list
+            for log_detail in final_answer_log.self_consistency_list
+            if self.is_answer_present(log_detail.compared_final_answer) and log_detail.evidence_log_entity.number == 0
+        ]
+
+        if not answers: 
+            # Not one rollout reached a readable answer, so there is no vote to
+            # report. Leave it empty rather than zero, which would be read back
+            # as a confidence that was measured and found to be nothing.
+            log.self_consistency_MV_confidence_evidence_0 = None
+            return log
+        
+        answer_counts = Counter(answers)
+        mv_compare_final_answer, mv_count = answer_counts.most_common(1)[0]
+        log.self_consistency_MV_confidence_evidence_0 = mv_count / len(answers)
+        try:
+            mv_accuracy, compared_final_answer = self.get_dataset().verify_final_answer(log.target, str(mv_compare_final_answer))
+            log.self_consistency_MV_accuracy_evidence_0 = mv_accuracy
+            log.self_consistency_MV_final_answer_evidence_0 = compared_final_answer
+        except Exception as e:
+            logging.exception("An exception occurred")                        
+            print(f"[WARN]: {e}")
+            traceback.print_exc()                        
+            
+        return log
+
+    def calculate_self_consistency_majority_vote_last_evidence_log(self, log: distributional_ddm_log_entity) -> distributional_ddm_log_entity:
+        answers = [
+            log_detail.compared_final_answer
+            for final_answer_log in log.final_answer_list
+            for log_detail in final_answer_log.self_consistency_list
+            if self.is_answer_present(log_detail.compared_final_answer) and log_detail.evidence_log_entity.number == (self.number_of_evidence - 1)
+        ]
+        
+        if not answers: 
+            log.self_consistency_MV_confidence_evidence_last = None
+            return log
+        
+        answer_counts = Counter(answers)
+        mv_compare_final_answer, mv_count = answer_counts.most_common(1)[0]
+        log.self_consistency_MV_confidence_evidence_last = mv_count / len(answers)
+        try:
+            mv_accuracy, compared_final_answer = self.get_dataset().verify_final_answer(log.target, str(mv_compare_final_answer))
+            log.self_consistency_MV_accuracy_evidence_last = mv_accuracy
+            log.self_consistency_MV_final_answer_evidence_last = compared_final_answer
+        except Exception as e:
+            logging.exception("An exception occurred")                        
+            print(f"[WARN]: {e}")
+            traceback.print_exc()                        
+            
+        return log
+    
     def create_columns_baseline_features(self, df: pd.DataFrame) -> pd.DataFrame:
         df['Entropy'] = np.nan
         df['Entropy'] = df['Entropy'].astype('float64')
@@ -521,120 +506,21 @@ class distributional_diffusion_decision_model(ABC):
 
         return str(answer).strip().lower() not in ('', 'nan', 'none')
 
-    def calculate_self_consistency_first_evidence_log(self, log: distributional_diffusion_decision_model_log_entity) -> distributional_diffusion_decision_model_log_entity:
-        evidence_0_filtered_list = list(filter(lambda x: x.evidence_index == 0 , log.self_consistency_list))
-        true_list = []
-        for log_detail in evidence_0_filtered_list:
-            if not self.is_answer_present(log_detail.compared_final_answer): continue
-            
-            accuracy, _ = self.get_dataset().verify_final_answer(log.compared_final_answer, log_detail.compared_final_answer)
-            if accuracy == True:
-                true_list.append(log_detail)
+    def print_generate_response(self, log_list: list[distributional_ddm_log_entity]) -> None: 
+        final_answer_count = sum(len(log.final_answer_list) for log in log_list)
+        correct_count = sum(
+            final_answer_log.accuracy
+            for log in log_list
+            for final_answer_log in log.final_answer_list
+        )
+
+        accuracy = correct_count / final_answer_count if final_answer_count > 0 else 0.0
+
+        print(f"Log Count: {len(log_list)}")
+        print(f"Final Answer Count: {final_answer_count}")
+        print(f"Correct Count: {correct_count}")
+        print(f"Accuracy: {accuracy:.2%}")
         
-        log.self_consistency_confidence_evidence_0 = len(true_list) / len(evidence_0_filtered_list)
-        log.self_consistency_final_answer_evidence_0 = log.final_answer
-        log.self_consistency_accuracy_evidence_0 = log.accuracy
-            
-        return log
-
-    def calculate_self_consistency_majority_vote_first_evidence_log(self, log: distributional_diffusion_decision_model_log_entity) -> distributional_diffusion_decision_model_log_entity:
-        evidence_0_filtered_list = list(filter(lambda x: x.evidence_index == 0 , log.self_consistency_list))
-        answers = [
-            log_detail.compared_final_answer
-            for log_detail in evidence_0_filtered_list
-            if self.is_answer_present(log_detail.compared_final_answer)
-        ]
-
-        if not answers: 
-            # Not one rollout reached a readable answer, so there is no vote to
-            # report. Leave it empty rather than zero, which would be read back
-            # as a confidence that was measured and found to be nothing.
-            log.self_consistency_MV_confidence_evidence_0 = None
-            return log
-        
-        answer_counts = Counter(answers)
-        mv_compare_final_answer, mv_count = answer_counts.most_common(1)[0]
-        log.self_consistency_MV_confidence_evidence_0 = mv_count / len(evidence_0_filtered_list)
-        try:
-            mv_accuracy, compared_final_answer = self.get_dataset().verify_final_answer(log.target, str(mv_compare_final_answer))
-            log.self_consistency_MV_accuracy_evidence_0 = mv_accuracy
-            log.self_consistency_MV_final_answer_evidence_0 = compared_final_answer
-        except Exception as e:
-            logging.exception("An exception occurred")                        
-            print(f"[WARN]: {e}")
-            traceback.print_exc()                        
-            
-        return log
-
-    def calculate_self_consistency_last_evidence_log(self, log: distributional_diffusion_decision_model_log_entity) -> distributional_diffusion_decision_model_log_entity:
-        evidence_last_filtered_list = list(filter(lambda x: x.evidence_index == len(log.evidence_list) - 1 , log.self_consistency_list))
-        true_list = []
-        for log_detail in evidence_last_filtered_list:
-            if not self.is_answer_present(log_detail.compared_final_answer): continue
-            
-            accuracy, _ = self.get_dataset().verify_final_answer(log.compared_final_answer, log_detail.compared_final_answer)
-            if accuracy == True:
-                true_list.append(log_detail)
-        
-        log.self_consistency_confidence_evidence_last = len(true_list) / len(evidence_last_filtered_list)
-        log.self_consistency_final_answer_evidence_last = log.final_answer
-        log.self_consistency_accuracy_evidence_last = log.accuracy
-            
-        return log
-
-    def calculate_self_consistency_majority_vote_last_evidence_log(self, log: distributional_diffusion_decision_model_log_entity) -> distributional_diffusion_decision_model_log_entity:
-        evidence_last_filtered_list = list(filter(lambda x: x.evidence_index == len(log.evidence_list) - 1 , log.self_consistency_list))
-        answers = [
-            log_detail.compared_final_answer
-            for log_detail in evidence_last_filtered_list
-            if self.is_answer_present(log_detail.compared_final_answer)
-        ]
-
-        if not answers: 
-            # Same as above: no readable answer means no vote, not a vote that
-            # came out at zero.
-            log.self_consistency_MV_confidence_evidence_last = None
-            return log
-        
-        answer_counts = Counter(answers)
-        mv_compare_final_answer, mv_count = answer_counts.most_common(1)[0]
-        log.self_consistency_MV_confidence_evidence_last = mv_count / len(evidence_last_filtered_list)
-        try:
-            mv_accuracy, compared_final_answer = self.get_dataset().verify_final_answer(log.target, str(mv_compare_final_answer))
-            log.self_consistency_MV_accuracy_evidence_last = mv_accuracy
-            log.self_consistency_MV_final_answer_evidence_last = compared_final_answer
-        except Exception as e:
-            logging.exception("An exception occurred")                        
-            print(f"[WARN]: {e}")
-            traceback.print_exc()                        
-            
-        return log
-    
-    def add_evidence_list_and_self_consistency_log(self, log: distributional_diffusion_decision_model_log_entity, response, prompt_token_ids: list) -> distributional_diffusion_decision_model_log_entity:
-        for i in range(0, self.number_of_evidence):
-            evidence_log = distributional_diffusion_decision_model_evidence_log_entity()
-            evidence_log.index = i
-            evidence_log.log_index = log.index
-            evidence_log.number_of_samples = 10
-            log.add_evidence_list(evidence_log)
-        
-        true_log = distributional_diffusion_decision_model_log_detail_entity()
-        true_log.log_index = log.index
-        true_log.evidence_index = 0
-        true_log.index = 0
-        true_log.prompt = log.prompt
-        true_log.completion = log.completion
-        true_log.final_answer = log.final_answer
-        true_log.compared_final_answer = log.compared_final_answer
-        true_log.token_count = log.token_count
-        true_log.accuracy = log.accuracy
-        true_log.loss = log.completion_loss
-        
-        true_log.add_partial_prompt_list(self.tokenizer, response, log.prompt, prompt_token_ids, self.number_of_evidence)
-
-        log.add_self_consistency_list(true_log)
-        return log
-
     def released_gpu_memory(self) -> None:
         del self.model
         del self.tokenizer
@@ -655,7 +541,7 @@ class distributional_diffusion_decision_model(ABC):
         pass
 
     @abstractmethod
-    def create_logger(self, run_number) -> distributional_diffusion_decision_model_logger:
+    def create_logger(self, run_number) -> distributional_ddm_logger:
         pass
 
     @abstractmethod
