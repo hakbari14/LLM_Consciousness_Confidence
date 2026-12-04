@@ -187,6 +187,9 @@ class distributional_diffusion_decision_model(ABC):
                             traceback.print_exc()                        
                     
                     if len(log.final_answer_list) == 0: continue
+                    # Added: step 0 had no prob and no loss, so both stayed 0.0 and the
+                    # evidence gain at step 1 was prob(1) - 0.
+                    log = self.calculate_first_evidence_prob_loss(log)
                     log.validate()
                     idx += 1
                     log_list.append(log)    
@@ -238,6 +241,10 @@ class distributional_diffusion_decision_model(ABC):
                         log = prompt_entity.sample.final_answer_log_entity.log_entity
                                             
                         response = output.outputs[0]
+                        # Added: the same check as step 0.  A rollout stopped by the token limit
+                        # never finished, so an answer read from its cut text is not the model's.
+                        # Skipped, it counts as a continuation that did not come back.
+                        if response.finish_reason == 'length': continue
                         completion = response.text
 
                         try:
@@ -299,8 +306,13 @@ class distributional_diffusion_decision_model(ABC):
         df = self.create_columns_baseline_features(df)
 
         number_of_samples: int = 10
+        # Changed: only the step 0 responses are scored.  A rollout's Completion is just the
+        # continuation after a prefix, so its loss and entropy describe a shorter, different
+        # text; 90% of the scored rows were rollouts, and 38% of the answers had no step 0
+        # response among them.  An answer has at most ten step 0 responses, so all are taken.
+        first_evidence_df = df[df["Evidence_ID"] == 0]
         sampled_df = (
-            df.groupby(
+            first_evidence_df.groupby(
                 ["Sample_ID", "Final_Answer_Log_ID"],
                 group_keys=False
             ).apply(lambda group: group.sample(n = min(number_of_samples, len(group)), replace=False))
@@ -368,6 +380,19 @@ class distributional_diffusion_decision_model(ABC):
 
         return df 
     
+    def calculate_first_evidence_prob_loss(self, log: distributional_ddm_log_entity) -> distributional_ddm_log_entity:
+        """Added: step 0's prob is the answer's share of the question's readable responses,
+        its self consistency, and its loss is their mean loss.  Before any rollout, every
+        record in an answer's list is a step 0 response."""
+        readable_count = sum(len(final_answer_log.self_consistency_list) for final_answer_log in log.final_answer_list)
+        for final_answer_log in log.final_answer_list:
+            evidence_log = final_answer_log.find_evidence_log(evidence_number = 0)
+            evidence_log.final_answer_prob = len(final_answer_log.self_consistency_list) / readable_count
+            losses = [x.completion_loss for x in final_answer_log.self_consistency_list if x.completion_loss is not None]
+            evidence_log.final_answer_loss = float(np.mean(losses)) if losses else np.nan
+
+        return log
+
     def calculate_final_answer_prob_loss(self, log: distributional_ddm_log_entity, evidence_number: int, number_of_samples: int) -> distributional_ddm_log_entity:
         detail_list: list[distributional_ddm_log_detail_entity] = []
         for final_answer_log in log.final_answer_list:
@@ -380,19 +405,26 @@ class distributional_diffusion_decision_model(ABC):
         for log_detail in detail_list:
             final_answer_groups[log_detail.final_answer_log_on_create.ID].append(log_detail)
         
-        for final_answer_ID, detail_list in final_answer_groups.items():
-            final_answer_log = log.find_final_answer_log_by_ID(final_answer_ID)
+        # Changed: every answer is visited, not only those with a group above.  An answer whose
+        # ten continuations were all dropped kept loss 0.0, which reads as a measured loss;
+        # it is now missing (nan), and its prob is 0, since none came back.
+        for final_answer_log in log.final_answer_list:
             evidence_log = final_answer_log.find_evidence_log(evidence_number)
             if evidence_log is None: continue
-            
-            evidence_log.final_answer_prob = len(detail_list) / number_of_samples
+            detail_list = final_answer_groups.get(final_answer_log.ID, [])
+
+            # Changed: prob counts only the continuations that came back to this answer.  It
+            # counted every continuation that reached any known answer, so it measured how
+            # often a rollout was readable, not whether the answer's reasoning holds.
+            returned_list = [x for x in detail_list if x.final_answer_log_entity.ID == final_answer_log.ID]
+            evidence_log.final_answer_prob = len(returned_list) / number_of_samples
             losses = [
                 x.completion_loss
                 for x in detail_list
                 if x.completion_loss is not None
             ]
-            evidence_log.final_answer_loss = float(np.mean(losses))
-                
+            evidence_log.final_answer_loss = float(np.mean(losses)) if losses else np.nan
+
         return log
     
     def calculate_cross_answer_attraction(self, log: distributional_ddm_log_entity, evidence_number: int, number_of_samples: int) -> distributional_ddm_log_entity:
