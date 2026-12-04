@@ -238,6 +238,9 @@ class distributional_diffusion_decision_model(ABC):
                         log = prompt_entity.sample.final_answer_log_entity.log_entity
                                             
                         response = output.outputs[0]
+                        # Added: the same check as step 0.  A rollout stopped by the token limit
+                        # never finished, so an answer read from its cut text is not the model's.
+                        if response.finish_reason == 'length': continue
                         completion = response.text
 
                         try:
@@ -249,7 +252,12 @@ class distributional_diffusion_decision_model(ABC):
                             log_detail.token_count = len(response.token_ids)
                             log_detail.completion_loss = my_utils.get_loss_from_vllm_output(response)
 
-                            final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(prompt_entity.partial_prompt, str(completion), log.target)
+                            # Changed: the answer is read from the whole reasoning, the prefix this rollout was given
+                            # plus its continuation, as it is for step 0.  A late prefix can already hold the answer
+                            # (after </think>), and the continuation alone then has none and was dropped as unreadable.
+                            question_length = len(self.tokenizer(log.prompt, **self.TOKENIZATION)['input_ids'])
+                            reasoning = self.tokenizer.decode(prompt_entity.partial_prompt_tokens[question_length:] + list(response.token_ids), skip_special_tokens=True)
+                            final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(log.prompt, reasoning, log.target)
                             if final_answer is None or compared_final_answer is None: continue
                             
                             log_detail.final_answer = final_answer
@@ -263,7 +271,9 @@ class distributional_diffusion_decision_model(ABC):
                             log_detail.final_answer_log_on_create = prompt_entity.sample.final_answer_log_entity
                             
                             log_detail.evidence_log_entity = final_answer_log.find_evidence_log(prompt_entity.evidence_number)
-                            log_detail.add_partial_prompt_list(self.tokenizer, response, prompt_entity.partial_prompt, list(output.prompt_token_ids), evidence_number, self.number_of_evidence)
+                            # Changed: the prompt text is no longer a parameter; passing it gave one argument
+                            # too many, which raised, and every rollout was dropped.
+                            log_detail.add_partial_prompt_list(self.tokenizer, response, list(output.prompt_token_ids), prompt_entity.evidence_number, self.number_of_evidence)
                             
                             final_answer_log.add_self_consistency_list(log_detail)
 
@@ -299,7 +309,8 @@ class distributional_diffusion_decision_model(ABC):
     def calculate_baseline_features(self, df: pd.DataFrame) -> pd.DataFrame:
         df = self.create_columns_baseline_features(df)
 
-        sampled_df = df[df["Evidence_number"] == 0].copy()
+        # Changed: the column is Evidence_Number; Evidence_number raised a KeyError.
+        sampled_df = df[df["Evidence_Number"] == 0].copy()
         
         for index, row in tqdm(sampled_df.iterrows(), total=len(sampled_df)):
             prompt = df.loc[index, "Prompt"]
@@ -369,10 +380,14 @@ class distributional_diffusion_decision_model(ABC):
             for log_detail in final_answer_log.self_consistency_list:
                 evidence = log_detail.evidence_log_entity
                 if evidence.number == evidence_number and log_detail.final_answer_log_on_create.ID == final_answer_log.ID:
-                    final_answer_groups[log_detail.final_answer_log.ID].append(log_detail)
-            
-        for final_answer_ID, detail_list in final_answer_groups.items():
-            final_answer_log = log.find_final_answer_log_by_ID(final_answer_ID)
+                    # Changed: a record has no final_answer_log, which raised; the answer it came back to
+                    # is the one whose list holds it.
+                    final_answer_groups[final_answer_log.ID].append(log_detail)
+
+        # Changed: every answer is visited, not only those with a returned continuation.  An answer
+        # with none kept loss 0.0, which reads as a measured loss; it is now missing (nan).
+        for final_answer_log in log.final_answer_list:
+            detail_list = final_answer_groups.get(final_answer_log.ID, [])
             evidence_log = final_answer_log.find_evidence_log(evidence_number)
             if evidence_log is None: continue
             
@@ -382,7 +397,7 @@ class distributional_diffusion_decision_model(ABC):
                 for x in detail_list
                 if x.completion_loss is not None
             ]
-            evidence_log.final_answer_loss = float(np.mean(losses))
+            evidence_log.final_answer_loss = float(np.mean(losses)) if losses else np.nan
                 
         return log
     

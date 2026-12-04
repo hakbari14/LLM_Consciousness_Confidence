@@ -108,11 +108,14 @@ def load_answers(benchmark):
     evidence = evidence.pivot(index=KEY, columns='Evidence_Number', values=EVIDENCE_COLUMNS)
     evidence.columns = [f'{name}_{step}' for name, step in evidence.columns]
 
+    # The step column is Evidence_ID in the first runs and Evidence_Number since.
     samples = pd.read_csv(log_path(benchmark, '_samples'),
-                          usecols=KEY + ['Evidence_ID', 'Token_Count', 'Last_Layer_Representations'] + LOGIT_COLUMNS)
+                          usecols=lambda column: column in KEY + ['Evidence_ID', 'Evidence_Number', 'Token_Count',
+                                                                  'Last_Layer_Representations'] + LOGIT_COLUMNS)
+    samples = samples.rename(columns={'Evidence_ID': 'Evidence_Number'})
 
     # SC-10: this answer's share of the question's step 0 samples.
-    originals = samples[samples['Evidence_ID'] == 0]
+    originals = samples[samples['Evidence_Number'] == 0]
     self_consistency = originals.groupby(KEY).size().div(originals.groupby('Sample_ID').size(), level='Sample_ID')
 
     # The baselines: the mean over the rows the scoring pass filled for this answer.

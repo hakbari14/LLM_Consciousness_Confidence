@@ -61,16 +61,18 @@ class distributional_ddm_log_detail_entity:
         base = token_count // number_of_evidence
         remainder = token_count % number_of_evidence
         
-        self.partial_prompt_list.append(prompt)
-        self.partial_prompt_tokens_list.append(prompt_token_ids)
+        # Changed: the lists were renamed to maps, so every step's prefix is stored under its
+        # step number.  Appending to the old lists raised, and every step 0 response was dropped.
+        self.partial_prompt_map[0] = prompt
+        self.partial_prompt_tokens_map[0] = prompt_token_ids
         start = 0
         for i in range(1, number_of_evidence):
             group_size = base + (1 if i < remainder else 0)
             partial_prompt_tokens_list = prompt_token_ids + list(token_ids[:start + group_size])
             partial_prompt = tokenizer.decode(partial_prompt_tokens_list, skip_special_tokens=True)
 
-            self.partial_prompt_list.append(partial_prompt)
-            self.partial_prompt_tokens_list.append(partial_prompt_tokens_list)
+            self.partial_prompt_map[i] = partial_prompt
+            self.partial_prompt_tokens_map[i] = partial_prompt_tokens_list
             
             start += group_size
 
