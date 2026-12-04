@@ -256,7 +256,12 @@ class distributional_diffusion_decision_model(ABC):
                             log_detail.token_count = len(response.token_ids)
                             log_detail.completion_loss = my_utils.get_loss_from_vllm_output(response)
 
-                            final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(prompt_entity.partial_prompt, str(completion), log.target)
+                            # Changed: the answer is read from the whole reasoning, the prefix this rollout was given
+                            # plus its continuation, as it is for step 0.  A late prefix can already hold the answer
+                            # (after </think>), and the continuation alone then has none and was dropped as unreadable.
+                            question_length = len(self.tokenizer(log.prompt, **self.TOKENIZATION)['input_ids'])
+                            reasoning = self.tokenizer.decode(prompt_entity.partial_prompt_tokens[question_length:] + list(response.token_ids), skip_special_tokens=True)
+                            final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(log.prompt, reasoning, log.target)
                             if final_answer is None or compared_final_answer is None: continue
                             
                             log_detail.final_answer = final_answer
