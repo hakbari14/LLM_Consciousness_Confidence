@@ -270,7 +270,9 @@ class distributional_diffusion_decision_model(ABC):
                             log_detail.final_answer_log_on_create = prompt_entity.sample.final_answer_log_entity
                             
                             log_detail.evidence_log_entity = final_answer_log.find_evidence_log(prompt_entity.evidence_number)
-                            log_detail.add_partial_prompt_list(self.tokenizer, response, prompt_entity.partial_prompt, list(output.prompt_token_ids), self.number_of_evidence)
+                            # Changed: the step the rollout starts at is passed, so its continuation is cut into the
+                            # nv - k parts that are left (see add_partial_prompt_list).
+                            log_detail.add_partial_prompt_list(self.tokenizer, response, prompt_entity.partial_prompt, list(output.prompt_token_ids), self.number_of_evidence, prompt_entity.evidence_number)
                             
                             final_answer_log.add_self_consistency_list(log_detail)
 

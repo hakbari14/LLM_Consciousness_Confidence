@@ -55,16 +55,25 @@ class distributional_ddm_log_detail_entity:
         if self.compared_final_answer != self.final_answer_log_entity.compared_final_answer:
                 raise Exception('final answer is not equal')
 
-    def add_partial_prompt_list(self, tokenizer, response, prompt, prompt_token_ids, number_of_evidence): 
+    def add_partial_prompt_list(self, tokenizer, response, prompt, prompt_token_ids, number_of_evidence, first_evidence_number = 0): 
         token_ids = response.token_ids 
         token_count = len(response.logprobs)
-        base = token_count // number_of_evidence
-        remainder = token_count % number_of_evidence
+        # Changed: a rollout made at step k starts from its source's prefix at k/nv, so only
+        # nv - k steps are left to cover.  Its continuation was cut into nv parts, so its
+        # prefix at step j was k/nv plus j/nv of the rest: deeper than j/nv (0.91 instead of
+        # 0.8 at step 4).  Cut into nv - k parts, the prefix at step j is about j/nv again.
+        # A response from the question starts at step 0, so its prefixes are as before.
+        number_of_parts = number_of_evidence - first_evidence_number
+        base = token_count // number_of_parts
+        remainder = token_count % number_of_parts
         
-        self.partial_prompt_list.append(prompt)
-        self.partial_prompt_tokens_list.append(prompt_token_ids)
+        # The list stays indexed by step.  Up to the step the chain starts at, its prefix is
+        # its own prompt; a rollout is only drawn at later steps, so these are never used.
+        for i in range(0, first_evidence_number + 1):
+            self.partial_prompt_list.append(prompt)
+            self.partial_prompt_tokens_list.append(prompt_token_ids)
         start = 0
-        for i in range(1, number_of_evidence):
+        for i in range(1, number_of_parts):
             group_size = base + (1 if i < remainder else 0)
             partial_prompt_tokens_list = prompt_token_ids + list(token_ids[:start + group_size])
             partial_prompt = tokenizer.decode(partial_prompt_tokens_list, skip_special_tokens=True)
