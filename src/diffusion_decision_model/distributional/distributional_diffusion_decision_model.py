@@ -178,7 +178,7 @@ class distributional_diffusion_decision_model(ABC):
                             final_answer_log.add_self_consistency_list(log_detail)
                             log_detail.evidence_log_entity = evidence_log
                             
-                            log_detail.add_partial_prompt_list(self.tokenizer, response, prompt, list(output.prompt_token_ids), self.number_of_evidence)
+                            log_detail.add_partial_prompt_list_on_create(self.tokenizer, response, prompt, list(output.prompt_token_ids), self.number_of_evidence)
                             
                             
                         except Exception as e:
@@ -212,8 +212,8 @@ class distributional_diffusion_decision_model(ABC):
                     prompt_entity = distributional_ddm_prompt_entity()
                     prompt_entity.sample = sample
                     prompt_entity.evidence_number = evidence_number
-                    prompt_entity.partial_prompt = sample.partial_prompt_list[evidence_number]
-                    prompt_entity.partial_prompt_tokens = sample.partial_prompt_tokens_list[evidence_number]
+                    prompt_entity.partial_prompt = sample.partial_prompt_map[evidence_number]
+                    prompt_entity.partial_prompt_tokens = sample.partial_prompt_tokens_map[evidence_number]
                     prompt_list.append(prompt_entity)
         
             batch_size = 128
@@ -263,7 +263,7 @@ class distributional_diffusion_decision_model(ABC):
                             log_detail.final_answer_log_on_create = prompt_entity.sample.final_answer_log_entity
                             
                             log_detail.evidence_log_entity = final_answer_log.find_evidence_log(prompt_entity.evidence_number)
-                            log_detail.add_partial_prompt_list(self.tokenizer, response, prompt_entity.partial_prompt, list(output.prompt_token_ids), self.number_of_evidence)
+                            log_detail.add_partial_prompt_list(self.tokenizer, response, prompt_entity.partial_prompt, list(output.prompt_token_ids), evidence_number, self.number_of_evidence)
                             
                             final_answer_log.add_self_consistency_list(log_detail)
 
@@ -278,6 +278,7 @@ class distributional_diffusion_decision_model(ABC):
                     print(f"[WARN]: generate_self_consistency {e}")
                     traceback.print_exc()                        
 
+        for evidence_number in range(0, self.number_of_evidence):
             for log in log_list: 
                 log = self.calculate_final_answer_prob_loss(log, evidence_number, number_of_samples)
                 log = self.calculate_cross_answer_attraction(log, evidence_number, number_of_samples)
@@ -298,14 +299,8 @@ class distributional_diffusion_decision_model(ABC):
     def calculate_baseline_features(self, df: pd.DataFrame) -> pd.DataFrame:
         df = self.create_columns_baseline_features(df)
 
-        number_of_samples: int = 10
-        sampled_df = (
-            df.groupby(
-                ["Sample_ID", "Final_Answer_Log_ID"],
-                group_keys=False
-            ).apply(lambda group: group.sample(n = min(number_of_samples, len(group)), replace=False))
-        )
-
+        sampled_df = df[df["Evidence_number"] == 0].copy()
+        
         for index, row in tqdm(sampled_df.iterrows(), total=len(sampled_df)):
             prompt = df.loc[index, "Prompt"]
             completion = df.loc[index, "Completion"]
@@ -369,17 +364,13 @@ class distributional_diffusion_decision_model(ABC):
         return df 
     
     def calculate_final_answer_prob_loss(self, log: distributional_ddm_log_entity, evidence_number: int, number_of_samples: int) -> distributional_ddm_log_entity:
-        detail_list: list[distributional_ddm_log_detail_entity] = []
+        final_answer_groups = defaultdict(list)
         for final_answer_log in log.final_answer_list:
             for log_detail in final_answer_log.self_consistency_list:
                 evidence = log_detail.evidence_log_entity
-                if evidence.number == evidence_number:
-                    detail_list.append(log_detail)
+                if evidence.number == evidence_number and log_detail.final_answer_log_on_create.ID == final_answer_log.ID:
+                    final_answer_groups[log_detail.final_answer_log.ID].append(log_detail)
             
-        final_answer_groups = defaultdict(list)
-        for log_detail in detail_list:
-            final_answer_groups[log_detail.final_answer_log_on_create.ID].append(log_detail)
-        
         for final_answer_ID, detail_list in final_answer_groups.items():
             final_answer_log = log.find_final_answer_log_by_ID(final_answer_ID)
             evidence_log = final_answer_log.find_evidence_log(evidence_number)

@@ -26,8 +26,8 @@ class distributional_ddm_log_detail_entity:
     entropy : Optional[float] = 0.0
     last_layer_representations : Optional[str] = None
 
-    partial_prompt_list: List = field(default_factory=list)
-    partial_prompt_tokens_list: List = field(default_factory=list)
+    partial_prompt_map: dict[int, str] = field(default_factory=dict)
+    partial_prompt_tokens_map: dict[int, list[int]] = field(default_factory=dict)
 
     final_answer_log_entity: Optional[distributional_ddm_final_answer_log_entity] = field(default=None,repr=False)
     final_answer_log_on_create: Optional[distributional_ddm_final_answer_log_entity] = field(default=None,repr=False)
@@ -55,7 +55,7 @@ class distributional_ddm_log_detail_entity:
         if self.compared_final_answer != self.final_answer_log_entity.compared_final_answer:
                 raise Exception('final answer is not equal')
 
-    def add_partial_prompt_list(self, tokenizer, response, prompt, prompt_token_ids, number_of_evidence): 
+    def add_partial_prompt_list_on_create(self, tokenizer, response, prompt, prompt_token_ids, number_of_evidence): 
         token_ids = response.token_ids 
         token_count = len(response.logprobs)
         base = token_count // number_of_evidence
@@ -71,6 +71,25 @@ class distributional_ddm_log_detail_entity:
 
             self.partial_prompt_list.append(partial_prompt)
             self.partial_prompt_tokens_list.append(partial_prompt_tokens_list)
+            
+            start += group_size
+
+    def add_partial_prompt_list(self, tokenizer, response, prompt_token_ids, start_evidence_number, number_of_evidence): 
+        new_number_of_evidence = number_of_evidence - start_evidence_number
+        
+        token_ids = response.token_ids 
+        token_count = len(response.logprobs)
+        base = token_count // new_number_of_evidence
+        remainder = token_count % new_number_of_evidence
+        
+        start = 0
+        for i in range(1, new_number_of_evidence):
+            group_size = base + (1 if i < remainder else 0)
+            partial_prompt_tokens_list = prompt_token_ids + list(token_ids[:start + group_size])
+            partial_prompt = tokenizer.decode(partial_prompt_tokens_list, skip_special_tokens=True)
+
+            self.partial_prompt_map[start_evidence_number + i] = partial_prompt
+            self.partial_prompt_tokens_map[start_evidence_number + i] = partial_prompt_tokens_list
             
             start += group_size
 
