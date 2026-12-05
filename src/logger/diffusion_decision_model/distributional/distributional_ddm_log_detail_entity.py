@@ -61,8 +61,6 @@ class distributional_ddm_log_detail_entity:
         base = token_count // number_of_evidence
         remainder = token_count % number_of_evidence
         
-        # Changed: the lists were renamed to maps, so every step's prefix is stored under its
-        # step number.  Appending to the old lists raised, and every step 0 response was dropped.
         self.partial_prompt_map[0] = prompt
         self.partial_prompt_tokens_map[0] = prompt_token_ids
         start = 0

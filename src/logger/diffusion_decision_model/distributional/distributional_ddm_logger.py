@@ -242,7 +242,6 @@ class distributional_ddm_logger(logger):
                         'Cross_Answer_Attraction': evidence_log.cross_answer_attraction,
                         'Evidence_Gain': evidence_log.evidence_gain,
                         'Attraction_Gain': evidence_log.attraction_gain,
-                        # Added: the loss features were computed but never written.
                         'Final_Answer_Loss': evidence_log.final_answer_loss,
                         'Evidence_Gain_Loss': evidence_log.evidence_gain_loss,
                         }
