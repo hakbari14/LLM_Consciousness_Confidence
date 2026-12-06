@@ -56,11 +56,13 @@ class gsm8k_dataset_meta_llama_Llama_3_1_8B_Instruct(gsm8k_dataset):
         if len(solution) > _SOLUTION_CLIP_CHARS:
             solution = solution[-_SOLUTION_CLIP_CHARS:]
 
+        # The line the prompt asks for is read first.  A response without any of these has
+        # no answer: the old last resort, any number between ** **, read a number out of a
+        # bold heading or a sum (e.g. "2" from "**... 2 times a week.**").
         patterns = [
-            r'####.*?([0-9][0-9,]*(?:\.[0-9]+)?)',            
-            r'(?i)\\boxed\{((?:[^{}]|\{[^{}]*\})*)\}',            
             r'\b(?:The\s+)?final\s+answer\s+is\s*:?\s*\$?\s*([-+]?\d[\d,]*(?:\.\d+)?)',
-            r'(?i)\*\*[^*]*?(\d[\d,]*(?:\.\d+)?)[^*]*?\*\*',            
+            r'####.*?([0-9][0-9,]*(?:\.[0-9]+)?)',
+            r'(?i)\\boxed\{((?:[^{}]|\{[^{}]*\})*)\}',
         ]
 
         for pattern in patterns:
