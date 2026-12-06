@@ -6,12 +6,15 @@ A question with three different answers gives three samples.
 Features of our method, one per evidence step, from the run's evidence table:
     Final_Answer_Prob, Evidence_Gain, Cross_Answer_Attraction, Attraction_Gain,
     and Final_Answer_Loss, Evidence_Gain_Loss
+Their per token version, rebuilt from the samples table as an ablation:
+    Final_Answer_Loss_Mean, Evidence_Gain_Loss_Mean
 Baselines read from the samples table, averaged over the rows of the answer that the
 scoring pass filled (up to ten per answer):
     loss, sequence probability, entropy, and the last layer's representation
 Self consistency, per answer: the share of the question's ten step 0 samples that gave this
-answer (SC-10), and of the budget run's first 5 nv samples (SC-Budget); an unreadable or cut
-off sample counts against, as SC-10-Agree and SC-Budget-Agree do in the CoT-EIG trainer.
+answer, where an unreadable or cut off sample counts against, as SC-10-Agree does in the
+CoT-EIG trainer (SC-10); and the share of the budget run's first 5 nv logged samples (SC-Budget),
+which left out the unreadable ones and kept cut off ones whose answer could be read.
 
 Fitting and scoring follow diffusion_decision_model_training.py: four fits per feature set
 (standardized or not, class weight none or balanced), missing features filled with the
@@ -73,6 +76,7 @@ KEY = ['Sample_ID', 'Final_Answer_Log_ID']
 
 EVIDENCE_COLUMNS = ['Final_Answer_Prob', 'Evidence_Gain', 'Cross_Answer_Attraction', 'Attraction_Gain']
 LOSS_COLUMNS = ['Final_Answer_Loss', 'Evidence_Gain_Loss']
+LOSS_MEAN_COLUMNS = ['Final_Answer_Loss_Mean', 'Evidence_Gain_Loss_Mean']
 LOGIT_COLUMNS = ['Completion_Loss', 'Sequence_Probability', 'Length_Normalized_Sequence_Probability',
                  'Entropy', 'Mean_Entropy']
 
@@ -87,6 +91,8 @@ FEATURE_SETS = {'Distributional': step_columns(EVIDENCE_COLUMNS),
                 'Dist-Attraction': step_columns(['Cross_Answer_Attraction', 'Attraction_Gain']),
                 'Dist-Loss': step_columns(LOSS_COLUMNS),
                 'Distributional+Loss': step_columns(EVIDENCE_COLUMNS + LOSS_COLUMNS),
+                'Dist-Loss-Mean': step_columns(LOSS_MEAN_COLUMNS),
+                'Distributional+Loss-Mean': step_columns(EVIDENCE_COLUMNS + LOSS_MEAN_COLUMNS),
                 'Logit_Feat': LOGIT_COLUMNS,
                 'LastRep': 'representation'}
 
@@ -108,10 +114,12 @@ METHOD_CONTENTS = {
     'Dist-Attraction': f'Cross_Answer_Attraction, Attraction_Gain {STEPS}',
     'Dist-Loss': f'Final_Answer_Loss, Evidence_Gain_Loss {STEPS}',
     'Distributional+Loss': f'all six evidence features {STEPS}',
+    'Dist-Loss-Mean': f'Final_Answer_Loss_Mean, Evidence_Gain_Loss_Mean (the loss per token) {STEPS}',
+    'Distributional+Loss-Mean': f'the four evidence features and the two per token losses {STEPS}',
     'Logit_Feat': 'loss, sequence probability, length normalized probability, entropy, mean entropy of the step 0 responses',
     'LastRep': "mean last layer hidden state of the step 0 responses",
-    'SC-10': "untrained: share of the question's step 0 responses that gave this answer",
-    'SC-Budget': "untrained: share of the budget run's first 5 nv responses that gave this answer",
+    'SC-10': "untrained: share of the question's ten step 0 responses that gave this answer",
+    'SC-Budget': "untrained: share of the budget run's first 5 nv logged responses that gave this answer",
     'Sum-Loss': 'untrained: minus the summed loss',
     'Mean-Loss': 'untrained: minus the loss per token',
     'Sum-Ent': 'untrained: minus the summed entropy',
@@ -150,9 +158,29 @@ def budget_answers(benchmark):
             for sample_id, question in zip(questions['Sample_ID'], questions['Question'])}
 
 
+def per_token_loss(samples, answers):
+    """Final_Answer_Loss and Evidence_Gain_Loss rebuilt per token.  At each step, the mean loss
+    per token of the continuations that started from this answer and came back to it; at step 0,
+    of its own responses.  The logged ones sum the loss over the tokens, so they mostly measure length."""
+    answer_ID = answers.drop_duplicates(['Sample_ID', 'Final_Answer']).set_index(['Sample_ID', 'Final_Answer'])['Final_Answer_Log_ID']
+    started_from = answer_ID.reindex(pd.MultiIndex.from_frame(samples[['Sample_ID', 'Final_Answer_On_Create']])).to_numpy()
+    returned = samples[started_from == samples['Final_Answer_Log_ID']]
+    loss = ((returned['Completion_Loss'] / returned['Token_Count'])
+            .groupby([returned[column] for column in KEY + ['Evidence_Number']]).mean()
+            .unstack().reindex(columns=range(NUMBER_OF_EVIDENCE)))
+
+    columns = {}
+    for step in range(NUMBER_OF_EVIDENCE):
+        columns[f'Final_Answer_Loss_Mean_{step}'] = loss[step]
+        columns[f'Evidence_Gain_Loss_Mean_{step}'] = loss[step - 1] - loss[step] if step else 0.0
+    return pd.DataFrame(columns, index=loss.index)
+
+
 def load_answers(benchmark):
     """One row per (question, answer): its label, our features and every baseline."""
-    answers = pd.read_csv(log_path(benchmark, '_finalanswer')).rename(columns={'Final_Answer_ID': 'Final_Answer_Log_ID'})
+    # Read as text, as the budget run's answers are, so the two compare equal.
+    answers = pd.read_csv(log_path(benchmark, '_finalanswer'), dtype={'Final_Answer': str, 'Compared_Final_Answer': str}).rename(
+        columns={'Final_Answer_ID': 'Final_Answer_Log_ID'})
     answers['label'] = answers['Accuracy'].astype(str).str.lower().eq('true').astype(int)
     answers['benchmark'] = benchmark
 
@@ -162,9 +190,10 @@ def load_answers(benchmark):
     evidence.columns = [f'{name}_{step}' for name, step in evidence.columns]
 
     # The step column is Evidence_ID in the first runs and Evidence_Number since.
-    samples = pd.read_csv(log_path(benchmark, '_samples'),
+    samples = pd.read_csv(log_path(benchmark, '_samples'), dtype={'Final_Answer_On_Create': str},
                           usecols=lambda column: column in KEY + ['Evidence_ID', 'Evidence_Number', 'Token_Count',
-                                                                  'Last_Layer_Representations'] + LOGIT_COLUMNS)
+                                                                  'Final_Answer_On_Create', 'Last_Layer_Representations']
+                                                 + LOGIT_COLUMNS)
     samples = samples.rename(columns={'Evidence_ID': 'Evidence_Number'})
 
     # SC-10: this answer's share of the question's ten step 0 samples.  Only readable ones are
@@ -182,7 +211,8 @@ def load_answers(benchmark):
 
     data = (answers.join(evidence, on=KEY)
                    .join(self_consistency.rename('SC-10'), on=KEY)
-                   .join(baselines, on=KEY))
+                   .join(baselines, on=KEY)
+                   .join(per_token_loss(samples, answers), on=KEY))
 
     # SC-Budget: this answer's share of the budget run's samples of the same question.
     question = pd.read_csv(log_path(benchmark, ''), usecols=['Sample_ID', 'Question']).set_index('Sample_ID')['Question']
@@ -305,7 +335,7 @@ def header(data, feature_set = None):
     if feature_set:
         lines += [f'features of {feature_set}: {METHOD_CONTENTS[feature_set]}']
     else:
-        lines += ['', 'methods:'] + [f'    {method:<21}{contents}' for method, contents in METHOD_CONTENTS.items()]
+        lines += ['', 'methods:'] + [f'    {method:<26}{contents}' for method, contents in METHOD_CONTENTS.items()]
     lines += ['', 'held out groups:']
     lines += [f'    {name:<27}{", ".join(group)}' for name, group in HELD_OUT_GROUPS.items()]
     lines += ['', 'benchmarks:']

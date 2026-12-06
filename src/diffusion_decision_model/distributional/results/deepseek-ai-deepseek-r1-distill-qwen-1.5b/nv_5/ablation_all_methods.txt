@@ -4,20 +4,22 @@ trained methods: logistic regression, trained on every group but the one held ou
     standardize False / True, class weight none / balanced
 
 methods:
-    Distributional       Final_Answer_Prob, Evidence_Gain, Cross_Answer_Attraction, Attraction_Gain at each step 0-4
-    Dist-Prob            Final_Answer_Prob, Evidence_Gain at each step 0-4
-    Dist-Attraction      Cross_Answer_Attraction, Attraction_Gain at each step 0-4
-    Dist-Loss            Final_Answer_Loss, Evidence_Gain_Loss at each step 0-4
-    Distributional+Loss  all six evidence features at each step 0-4
-    Logit_Feat           loss, sequence probability, length normalized probability, entropy, mean entropy of the step 0 responses
-    LastRep              mean last layer hidden state of the step 0 responses
-    SC-10                untrained: share of the question's step 0 responses that gave this answer
-    SC-Budget            untrained: share of the budget run's first 5 nv responses that gave this answer
-    Sum-Loss             untrained: minus the summed loss
-    Mean-Loss            untrained: minus the loss per token
-    Sum-Ent              untrained: minus the summed entropy
-    Mean-Ent             untrained: minus the entropy per token
-    Mean-Prob            untrained: length normalized sequence probability
+    Distributional            Final_Answer_Prob, Evidence_Gain, Cross_Answer_Attraction, Attraction_Gain at each step 0-4
+    Dist-Prob                 Final_Answer_Prob, Evidence_Gain at each step 0-4
+    Dist-Attraction           Cross_Answer_Attraction, Attraction_Gain at each step 0-4
+    Dist-Loss                 Final_Answer_Loss, Evidence_Gain_Loss at each step 0-4
+    Distributional+Loss       all six evidence features at each step 0-4
+    Dist-Loss-Mean            Final_Answer_Loss_Mean, Evidence_Gain_Loss_Mean (the loss per token) at each step 0-4
+    Distributional+Loss-Mean  the four evidence features and the two per token losses at each step 0-4
+    Logit_Feat                loss, sequence probability, length normalized probability, entropy, mean entropy of the step 0 responses
+    LastRep                   mean last layer hidden state of the step 0 responses
+    SC-10                     untrained: share of the question's ten step 0 responses that gave this answer
+    SC-Budget                 untrained: share of the budget run's first 5 nv logged responses that gave this answer
+    Sum-Loss                  untrained: minus the summed loss
+    Mean-Loss                 untrained: minus the loss per token
+    Sum-Ent                   untrained: minus the summed entropy
+    Mean-Ent                  untrained: minus the entropy per token
+    Mean-Prob                 untrained: length normalized sequence probability
 
 held out groups:
     mathematics                gsm8k, math500, aime
@@ -45,58 +47,64 @@ ECE : 0.0418
 MAIN AVERAGE of every method, over these 4 held out groups: mathematics, multiple choice knowledge, gpqa, truthfulqa
 trained methods shown unscaled with no class weight, the setting the paper reports
 
-target              method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
-answer      Distributional       False         none    0.745       0.008 0.096   0.005
-answer           Dist-Prob       False         none    0.747       0.008 0.096   0.005
-answer     Dist-Attraction       False         none    0.568       0.009 0.136   0.005
-answer           Dist-Loss       False         none    0.555       0.008 0.125   0.006
-answer Distributional+Loss       False         none    0.739       0.008 0.112   0.005
-answer          Logit_Feat       False         none    0.587       0.009 0.068   0.006
-answer             LastRep       False         none    0.581       0.009 0.228   0.006
-answer               SC-10           -            -    0.735       0.008 0.114   0.008
-answer           SC-Budget           -            -    0.759       0.008 0.079   0.005
-answer            Sum-Loss           -            -    0.573       0.008 0.461   0.008
-answer           Mean-Loss           -            -    0.555       0.008 0.202   0.011
-answer             Sum-Ent           -            -    0.575       0.008 0.458   0.008
-answer            Mean-Ent           -            -    0.560       0.008 0.241   0.010
-answer           Mean-Prob           -            -    0.565       0.008 0.369   0.006
+target                   method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
+answer           Distributional       False         none    0.745       0.008 0.096   0.005
+answer                Dist-Prob       False         none    0.747       0.008 0.096   0.005
+answer          Dist-Attraction       False         none    0.568       0.009 0.136   0.005
+answer                Dist-Loss       False         none    0.555       0.008 0.125   0.006
+answer      Distributional+Loss       False         none    0.739       0.008 0.112   0.005
+answer           Dist-Loss-Mean       False         none    0.568       0.009 0.099   0.005
+answer Distributional+Loss-Mean       False         none    0.739       0.008 0.092   0.005
+answer               Logit_Feat       False         none    0.587       0.009 0.068   0.006
+answer                  LastRep       False         none    0.581       0.009 0.228   0.006
+answer                    SC-10           -            -    0.735       0.008 0.114   0.008
+answer                SC-Budget           -            -    0.759       0.008 0.079   0.005
+answer                 Sum-Loss           -            -    0.573       0.008 0.461   0.008
+answer                Mean-Loss           -            -    0.555       0.008 0.202   0.011
+answer                  Sum-Ent           -            -    0.575       0.008 0.458   0.008
+answer                 Mean-Ent           -            -    0.560       0.008 0.241   0.010
+answer                Mean-Prob           -            -    0.565       0.008 0.369   0.006
 
 
 roc_auc of every method, per held out group:
 
-held_out             mathematics  multiple choice knowledge  gpqa  truthfulqa
-method                                                                       
-Distributional             0.942                      0.740 0.645       0.653
-Dist-Prob                  0.943                      0.741 0.650       0.654
-Dist-Attraction            0.536                      0.566 0.581       0.588
-Dist-Loss                  0.553                      0.579 0.519       0.569
-Distributional+Loss        0.944                      0.739 0.619       0.654
-Logit_Feat                 0.612                      0.623 0.575       0.537
-LastRep                    0.655                      0.592 0.537       0.538
-SC-10                      0.942                      0.731 0.621       0.644
-SC-Budget                  0.972                      0.763 0.650       0.653
-Sum-Loss                   0.580                      0.597 0.566       0.549
-Mean-Loss                  0.580                      0.580 0.555       0.506
-Sum-Ent                    0.584                      0.602 0.566       0.550
-Mean-Ent                   0.595                      0.584 0.557       0.506
-Mean-Prob                  0.591                      0.585 0.556       0.527
+held_out                  mathematics  multiple choice knowledge  gpqa  truthfulqa
+method                                                                            
+Distributional                  0.942                      0.740 0.645       0.653
+Dist-Prob                       0.943                      0.741 0.650       0.654
+Dist-Attraction                 0.536                      0.566 0.581       0.588
+Dist-Loss                       0.553                      0.579 0.519       0.569
+Distributional+Loss             0.944                      0.739 0.619       0.654
+Dist-Loss-Mean                  0.729                      0.540 0.522       0.480
+Distributional+Loss-Mean        0.936                      0.736 0.635       0.649
+Logit_Feat                      0.612                      0.623 0.575       0.537
+LastRep                         0.655                      0.592 0.537       0.538
+SC-10                           0.942                      0.731 0.621       0.644
+SC-Budget                       0.972                      0.763 0.650       0.653
+Sum-Loss                        0.580                      0.597 0.566       0.549
+Mean-Loss                       0.580                      0.580 0.555       0.506
+Sum-Ent                         0.584                      0.602 0.566       0.550
+Mean-Ent                        0.595                      0.584 0.557       0.506
+Mean-Prob                       0.591                      0.585 0.556       0.527
 
 
 ece of every method, per held out group:
 
-held_out             mathematics  multiple choice knowledge  gpqa  truthfulqa
-method                                                                       
-Distributional             0.122                      0.048 0.090       0.125
-Dist-Prob                  0.124                      0.052 0.079       0.131
-Dist-Attraction            0.210                      0.147 0.070       0.117
-Dist-Loss                  0.193                      0.115 0.106       0.087
-Distributional+Loss        0.130                      0.054 0.141       0.121
-Logit_Feat                 0.095                      0.036 0.105       0.035
-LastRep                    0.209                      0.264 0.223       0.216
-SC-10                      0.078                      0.086 0.115       0.178
-SC-Budget                  0.042                      0.061 0.093       0.121
-Sum-Loss                   0.478                      0.513 0.333       0.520
-Mean-Loss                  0.313                      0.136 0.188       0.172
-Sum-Ent                    0.475                      0.502 0.342       0.513
-Mean-Ent                   0.304                      0.181 0.235       0.243
-Mean-Prob                  0.409                      0.365 0.401       0.300
+held_out                  mathematics  multiple choice knowledge  gpqa  truthfulqa
+method                                                                            
+Distributional                  0.122                      0.048 0.090       0.125
+Dist-Prob                       0.124                      0.052 0.079       0.131
+Dist-Attraction                 0.210                      0.147 0.070       0.117
+Dist-Loss                       0.193                      0.115 0.106       0.087
+Distributional+Loss             0.130                      0.054 0.141       0.121
+Dist-Loss-Mean                  0.130                      0.078 0.071       0.116
+Distributional+Loss-Mean        0.136                      0.044 0.080       0.108
+Logit_Feat                      0.095                      0.036 0.105       0.035
+LastRep                         0.209                      0.264 0.223       0.216
+SC-10                           0.078                      0.086 0.115       0.178
+SC-Budget                       0.042                      0.061 0.093       0.121
+Sum-Loss                        0.478                      0.513 0.333       0.520
+Mean-Loss                       0.313                      0.136 0.188       0.172
+Sum-Ent                         0.475                      0.502 0.342       0.513
+Mean-Ent                        0.304                      0.181 0.235       0.243
+Mean-Prob                       0.409                      0.365 0.401       0.300
