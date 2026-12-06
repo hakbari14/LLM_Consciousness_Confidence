@@ -39,6 +39,9 @@ from sklearn.exceptions import ConvergenceWarning
 
 
 LOG_DIRECTORY = '/home/hr_akbari/research/LLM_Consciousness_Confidence/logs/diffusion_decision_model'
+# The older runs' files (the budget run among them) are links into the Hugging Face copy of
+# the logs, and the folder they point to was not copied; the files themselves are here.
+LOG_BLOBS = os.path.expanduser('~/.cache/huggingface/hub/datasets--hakbari--confidence_evidence_information_gain/blobs')
 MODEL = 'deepseek-ai-deepseek-r1-distill-qwen-1.5b'
 NUMBER_OF_EVIDENCE = 5
 RUN_NUMBER = 1
@@ -122,6 +125,13 @@ def log_path(benchmark, table):
             f'/distributional_diffusion_decision_model_{benchmark}_nv_{NUMBER_OF_EVIDENCE}{table}.csv')
 
 
+def readable(path):
+    """The file, or the blob a link points to when the link's own target is missing."""
+    if os.path.islink(path) and not os.path.exists(path):
+        return f'{LOG_BLOBS}/{os.path.basename(os.readlink(path))}'
+    return path
+
+
 def budget_answers(benchmark):
     """{question: the budget run's first 5 nv answers}, or {} when the budget run is not readable.
 
@@ -129,11 +139,12 @@ def budget_answers(benchmark):
     text, because the two runs number their questions differently.
     """
     path = f'{LOG_DIRECTORY}/{benchmark}/{MODEL}/run_2/budget_matched_self_consistency_{benchmark}'
-    if not os.path.exists(f'{path}_samples.csv'):
+    questions_file, samples_file = readable(f'{path}.csv'), readable(f'{path}_samples.csv')
+    if not os.path.exists(samples_file):
         return {}
 
-    questions = pd.read_csv(f'{path}.csv', dtype=str, usecols=['Sample_ID', 'Question'])
-    samples = pd.read_csv(f'{path}_samples.csv', dtype=str, usecols=['Parent_ID', 'Compared_Final_Answer'])
+    questions = pd.read_csv(questions_file, dtype=str, usecols=['Sample_ID', 'Question'])
+    samples = pd.read_csv(samples_file, dtype=str, usecols=['Parent_ID', 'Compared_Final_Answer'])
     answers = samples.groupby('Parent_ID', sort=False)['Compared_Final_Answer'].apply(list)
     return {question.strip(): answers.get(sample_id, [])[:5 * NUMBER_OF_EVIDENCE]
             for sample_id, question in zip(questions['Sample_ID'], questions['Question'])}

@@ -39,7 +39,7 @@ gsm8k,math500,aime  answer Distributional              False  balanced   ok   58
 gsm8k,math500,aime  answer Distributional               True      none   ok   5854  4075     1842   0.942   0.004     0.121   0.005
 gsm8k,math500,aime  answer Distributional               True  balanced   ok   5854  4075     1842   0.943   0.004     0.188   0.005
 gsm8k,math500,aime  answer SC-10                           -         -   ok      0  4075     1842   0.942   0.003     0.078   0.007
-gsm8k,math500,aime  answer SC-Budget                       -         -   ok      0     0        0     nan     nan       nan     nan
+gsm8k,math500,aime  answer SC-Budget                       -         -   ok      0  4073     1841   0.972   0.002     0.042   0.006
 gsm8k,math500,aime  answer Sum-Loss                        -         -   ok      0  4075     1842   0.580   0.010     0.478   0.007
 gsm8k,math500,aime  answer Mean-Loss                       -         -   ok      0  4075     1842   0.580   0.010     0.313   0.011
 gsm8k,math500,aime  answer Sum-Ent                         -         -   ok      0  4075     1842   0.584   0.010     0.475   0.007
@@ -60,7 +60,7 @@ mmlu,mmlu_pro       answer Distributional              False  balanced   ok   65
 mmlu,mmlu_pro       answer Distributional               True      none   ok   6581  3348      911   0.740   0.012     0.049   0.007
 mmlu,mmlu_pro       answer Distributional               True  balanced   ok   6581  3348      911   0.741   0.012     0.075   0.007
 mmlu,mmlu_pro       answer SC-10                           -         -   ok      0  3348      911   0.731   0.011     0.086   0.011
-mmlu,mmlu_pro       answer SC-Budget                       -         -   ok      0     0        0     nan     nan       nan     nan
+mmlu,mmlu_pro       answer SC-Budget                       -         -   ok      0  3348      911   0.763   0.009     0.061   0.007
 mmlu,mmlu_pro       answer Sum-Loss                        -         -   ok      0  3348      911   0.597   0.010     0.513   0.010
 mmlu,mmlu_pro       answer Mean-Loss                       -         -   ok      0  3348      911   0.580   0.010     0.136   0.010
 mmlu,mmlu_pro       answer Sum-Ent                         -         -   ok      0  3348      911   0.602   0.010     0.502   0.009
@@ -78,7 +78,7 @@ gpqa                answer Distributional              False  balanced   ok   93
 gpqa                answer Distributional               True      none   ok   9310   619      178   0.645   0.025     0.088   0.015
 gpqa                answer Distributional               True  balanced   ok   9310   619      178   0.645   0.025     0.087   0.013
 gpqa                answer SC-10                           -         -   ok      0   619      178   0.621   0.025     0.115   0.026
-gpqa                answer SC-Budget                       -         -   ok      0     0        0     nan     nan       nan     nan
+gpqa                answer SC-Budget                       -         -   ok      0   619      178   0.650   0.023     0.093   0.016
 gpqa                answer Sum-Loss                        -         -   ok      0   619      178   0.566   0.024     0.333   0.027
 gpqa                answer Mean-Loss                       -         -   ok      0   619      178   0.555   0.025     0.188   0.032
 gpqa                answer Sum-Ent                         -         -   ok      0   619      178   0.566   0.024     0.342   0.028
@@ -96,7 +96,7 @@ truthfulqa          answer Distributional              False  balanced   ok   80
 truthfulqa          answer Distributional               True      none   ok   8042  1887      546   0.653   0.018     0.125   0.011
 truthfulqa          answer Distributional               True  balanced   ok   8042  1887      546   0.653   0.018     0.176   0.010
 truthfulqa          answer SC-10                           -         -   ok      0  1887      546   0.644   0.018     0.178   0.016
-truthfulqa          answer SC-Budget                       -         -   ok      0     0        0     nan     nan       nan     nan
+truthfulqa          answer SC-Budget                       -         -   ok      0  1887      546   0.653   0.018     0.121   0.011
 truthfulqa          answer Sum-Loss                        -         -   ok      0  1887      546   0.549   0.015     0.520   0.010
 truthfulqa          answer Mean-Loss                       -         -   ok      0  1887      546   0.506   0.015     0.172   0.023
 truthfulqa          answer Sum-Ent                         -         -   ok      0  1887      546   0.550   0.015     0.513   0.011
@@ -115,7 +115,7 @@ answer Distributional       False     balanced    0.746       0.008 0.131   0.00
 answer Distributional        True         none    0.745       0.008 0.096   0.005
 answer Distributional        True     balanced    0.746       0.008 0.132   0.005
 answer          SC-10           -            -    0.735       0.008 0.114   0.008
-answer      SC-Budget           -            -      NaN         NaN   NaN     NaN
+answer      SC-Budget           -            -    0.759       0.008 0.079   0.005
 answer       Sum-Loss           -            -    0.573       0.008 0.461   0.008
 answer      Mean-Loss           -            -    0.555       0.008 0.202   0.011
 answer        Sum-Ent           -            -    0.575       0.008 0.458   0.008
