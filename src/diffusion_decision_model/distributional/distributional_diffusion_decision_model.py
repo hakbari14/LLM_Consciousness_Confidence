@@ -88,11 +88,15 @@ class distributional_diffusion_decision_model(ABC):
         for run_number in range(from_run_number,to_run_number):
             print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
             logger = self.create_logger(run_number)
-            df = pd.read_csv(logger.get_samples_log_file_name())
-           
-            df = self.calculate_baseline_features(df)
             
+            df = pd.read_csv(logger.get_samples_log_file_name())
+            df = self.calculate_baseline_features(df)
             df.to_csv(logger.get_samples_log_file_name(), index=False)            
+            
+            df = pd.read_csv(logger.get_log_file_name())
+            df = self.calculate_prompt_embedding(df)
+            df.to_csv(logger.get_log_file_name(), index=False)            
+            
             print(f"{'*' * 210}")
             
         self.released_gpu_memory()
@@ -368,6 +372,42 @@ class distributional_diffusion_decision_model(ABC):
 
         return df 
     
+    def calculate_prompt_embedding(self, df: pd.DataFrame) -> pd.DataFrame:
+        df['Prompt_Last_Layer_Representations'] = np.nan
+        df['Prompt_Last_Layer_Representations'] = df['Prompt_Last_Layer_Representations'].astype('str')
+
+        for index, row in tqdm(df.iterrows(), total=len(df)):
+            prompt = df.loc[index, "Prompt"]
+            
+            outputs = outputs_last_hidden_state = last_hidden_state = prompt_representation = None
+            inputs = input_ids = None
+
+            with torch.inference_mode():
+                try:
+                    device = next(self.model.parameters()).device
+                    
+                    inputs = self.tokenizer(prompt, return_tensors='pt', **self.TOKENIZATION)
+                    inputs = {k: v.to(device) for k, v in inputs.items()}
+                    input_ids = inputs["input_ids"]
+
+                    outputs_last_hidden_state = self.model.model(**inputs, labels=inputs["input_ids"], output_hidden_states=False)
+                    last_hidden_state = outputs_last_hidden_state.last_hidden_state.float().squeeze(0).detach().cpu().numpy()
+
+                    prompt_representation = np.mean(last_hidden_state, axis=0)
+                    df.at[index, "Prompt_Last_Layer_Representations"] = json.dumps(prompt_representation.tolist())
+
+                except Exception as e:
+                    logging.exception("An exception occurred")                        
+                    print(f"[WARN]: {e}")
+                    traceback.print_exc()                        
+                finally:            
+                    del outputs, outputs_last_hidden_state, last_hidden_state, prompt_representation
+                    del inputs, input_ids
+                    gc.collect()
+                    torch.cuda.empty_cache()
+
+        return df 
+
     def calculate_final_answer_prob_loss(self, log: distributional_ddm_log_entity, evidence_number: int, number_of_samples: int) -> distributional_ddm_log_entity:
         final_answer_groups = defaultdict(list)
         for final_answer_log in log.final_answer_list:
