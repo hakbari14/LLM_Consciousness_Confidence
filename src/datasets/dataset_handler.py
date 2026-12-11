@@ -216,4 +216,8 @@ class dataset_handler(ABC):
     def generate_wrong_answer(self, x):
         pass
 
+    @abstractmethod
+    def get_final_answer_instruction(self) -> str:
+        pass
+
 
