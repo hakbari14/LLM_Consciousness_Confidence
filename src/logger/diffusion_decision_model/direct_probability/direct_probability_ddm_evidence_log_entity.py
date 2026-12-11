@@ -11,9 +11,11 @@ class direct_probability_ddm_evidence_log_entity:
     partial_prompt : Optional[str] = None
     instruction_tokens : Optional[list[int]] = None
     partial_prompt_tokens : Optional[list[int]] = None
+    completion : Optional[str] = None
+    reasoning : Optional[str] = None
 
-    final_answer_prob : Optional[float] = None
-    evidence_gain_prob : Optional[float] = None
+    final_answer_prob : Optional[float] = 0.0
+    evidence_gain_prob : Optional[float] = 0.0
    
     log_detail: Optional[direct_probability_ddm_log_detail_entity] = field(default=None,repr=False)
 

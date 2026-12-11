@@ -235,11 +235,12 @@ class direct_probability_diffusion_decision_model(ABC):
                     # never finished, so an answer read from its cut text is not the model's.
                     if response.finish_reason == 'length': continue
 
+                    evidence.completion = response.text
                     question_length = len(self.tokenizer(log.prompt, **self.TOKENIZATION)['input_ids'])
-                    reasoning = self.tokenizer.decode(evidence.partial_prompt_tokens[question_length:] + evidence.instruction_tokens + list(response.token_ids), skip_special_tokens=True)
+                    evidence.reasoning = self.tokenizer.decode(evidence.partial_prompt_tokens[question_length:] + evidence.instruction_tokens + list(response.token_ids), skip_special_tokens=True)
 
                     try:
-                        final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(log.prompt, reasoning, log.target)
+                        final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(log.prompt, evidence.reasoning, evidence.log_detail.compared_final_answer)
                         if final_answer is None or compared_final_answer is None: continue
                         
                         if accuracy:
@@ -249,6 +250,7 @@ class direct_probability_diffusion_decision_model(ABC):
 
                     except Exception as e:
                         log_detail.accuracy = False
+                        evidence.final_answer_prob = 0.0
                         logging.exception("An exception occurred")                        
                         print(f"[WARN]: generate_self_consistency {e}")
                         traceback.print_exc()                        
@@ -274,9 +276,7 @@ class direct_probability_diffusion_decision_model(ABC):
     def calculate_baseline_features(self, df: pd.DataFrame) -> pd.DataFrame:
         df = self.create_columns_baseline_features(df)
 
-        sampled_df = df[df["Evidence_Number"] == 0].copy()
-        
-        for index, row in tqdm(sampled_df.iterrows(), total=len(sampled_df)):
+        for index, row in tqdm(df.iterrows(), total=len(df)):
             prompt = df.loc[index, "Prompt"]
             completion = df.loc[index, "Completion"]
             

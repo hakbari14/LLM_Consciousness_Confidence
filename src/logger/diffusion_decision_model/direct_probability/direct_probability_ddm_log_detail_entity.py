@@ -3,9 +3,10 @@ from dataclasses import dataclass, field
 from typing import Optional, List, TYPE_CHECKING
 import numpy as np
 import json 
+from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_evidence_log_entity import direct_probability_ddm_evidence_log_entity
+
 if TYPE_CHECKING:
     from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_final_answer_log_entity import direct_probability_ddm_final_answer_log_entity
-    from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_evidence_log_entity import direct_probability_ddm_evidence_log_entity
 
 @dataclass
 class direct_probability_ddm_log_detail_entity:
@@ -33,9 +34,6 @@ class direct_probability_ddm_log_detail_entity:
         if self.ID is None:
             raise Exception('log_detail_ID required')
         
-        if self.evidence_log_entity is None:
-            raise Exception('evidence_log_entity required')
-
         if self.final_answer_log_entity is None:
             raise Exception('final_answer_log_entity required')
 
@@ -75,7 +73,7 @@ class direct_probability_ddm_log_detail_entity:
             partial_prompt = tokenizer.decode(partial_prompt_tokens_list, skip_special_tokens=True)
 
             e_i = direct_probability_ddm_evidence_log_entity()
-            e_i.evidence_number = 0
+            e_i.evidence_number = i
             e_i.log_detail = self
             e_i.partial_prompt = partial_prompt
             e_i.instruction_tokens = intruction_tokens

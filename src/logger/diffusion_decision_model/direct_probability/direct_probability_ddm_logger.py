@@ -85,13 +85,9 @@ class direct_probability_ddm_logger(logger):
             log.prompt = a_row["Prompt"]
             log.target = a_row["Target"]
             
-            log.self_consistency_MV_confidence_evidence_0 = a_row["Self_Consistency_MV_Confidence_Evidence_0"]
-            log.self_consistency_MV_final_answer_evidence_0 = a_row["Self_Consistency_MV_Final_Answer_Evidence_0"]
-            log.self_consistency_MV_accuracy_evidence_0 = a_row["Self_Consistency_MV_Accuracy_Evidence_0"]
-
-            log.self_consistency_MV_confidence_evidence_last = a_row["Self_Consistency_MV_Confidence_Evidence_Last"]
-            log.self_consistency_MV_final_answer_evidence_last = a_row["Self_Consistency_MV_Final_Answer_Evidence_Last"]
-            log.self_consistency_MV_accuracy_evidence_last = a_row["Self_Consistency_MV_Accuracy_Evidence_Last"]
+            log.self_consistency_MV_confidence = a_row["Self_Consistency_MV_Confidence"]
+            log.self_consistency_MV_final_answer = a_row["Self_Consistency_MV_Final_Answer"]
+            log.self_consistency_MV_accuracy = a_row["Self_Consistency_MV_Accuracy"]
             
             e_subset = df_final_answer[df_final_answer["Log_Entity_ID"] == log.ID]
             for _, e_row in e_subset.iterrows():
@@ -103,21 +99,6 @@ class direct_probability_ddm_logger(logger):
                 log_final_answer.log_entity = log
                 log.add_final_answer_list(log_final_answer)
 
-                b_subset = df_evidences[(df_evidences["Final_Answer_ID"] == log_final_answer.ID) & (df_evidences["Log_Entity_ID"] == log.ID)]
-                for _, b_row in b_subset.iterrows():
-                    log_evidence = direct_probability_ddm_evidence_log_entity()
-                    
-                    log_evidence.ID = b_row["Evidence_ID"]
-                    log_evidence.number = b_row["Number"]
-                    
-                    log_evidence.final_answer_log_entity = log_final_answer
-                    log_final_answer.add_evidence_list(log_evidence)
-
-                    log_evidence.final_answer_prob = b_row["Final_Answer_Prob"]
-                    log_evidence.cross_answer_attraction = b_row["Cross_Answer_Attraction"]
-                    log_evidence.evidence_gain = b_row["Evidence_Gain"]
-                    log_evidence.attraction_gain = b_row["Attraction_Gain"]
-                
                 s_subset = df_samples[(df_samples["Final_Answer_ID"] == log_final_answer.ID) & (df_samples["Log_Entity_ID"] == log.ID)]
                 for _, s_row in s_subset.iterrows():
                     log_detail = direct_probability_ddm_log_detail_entity()
@@ -142,8 +123,20 @@ class direct_probability_ddm_logger(logger):
                     log_detail.get_last_layer_representations_numpy()
                     
                     log_detail.final_answer_log_entity = log_final_answer
-                    log_detail.evidence_log_entity = log_final_answer.find_evidence_log(s_row["Evidence_Number"])
                     log_final_answer.add_self_consistency_list(log_detail)
+                    
+                    b_subset = df_evidences[(df_evidences["Final_Answer_ID"] == log_final_answer.ID) & (df_evidences["Log_Entity_ID"] == log.ID) & (df_evidences["Log_Detail_ID"] == log_detail.ID)]
+                    for _, b_row in b_subset.iterrows():
+                        log_evidence = direct_probability_ddm_evidence_log_entity()
+                        
+                        log_evidence.evidence_number = b_row["Evidence_Number"]
+                        log_evidence.log_detail = log_detail
+
+                        log_evidence.final_answer_prob = b_row["Final_Answer_Prob"]
+                        log_evidence.evidence_gain_prob = b_row["Evidence_Gain_Prob"]
+                        log_evidence.completion = b_row["Completion"]
+                        log_evidence.reasoning = b_row["Reasoning"]
+                    
             
             log_list.append(log)
 
@@ -163,12 +156,9 @@ class direct_probability_ddm_logger(logger):
                 'Prompt': log.prompt,
                 'Target': log.target,
                 'Final_Answer_Count': len(log.final_answer_list),
-                'Self_Consistency_MV_Confidence_Evidence_0': log.self_consistency_MV_confidence_evidence_0,
-                'Self_Consistency_MV_Final_Answer_Evidence_0': log.self_consistency_MV_final_answer_evidence_0,
-                'Self_Consistency_MV_Accuracy_Evidence_0': log.self_consistency_MV_accuracy_evidence_0,
-                'Self_Consistency_MV_Confidence_Evidence_Last': log.self_consistency_MV_confidence_evidence_last,
-                'Self_Consistency_MV_Final_Answer_Evidence_Last': log.self_consistency_MV_final_answer_evidence_last,
-                'Self_Consistency_MV_Accuracy_Evidence_Last': log.self_consistency_MV_accuracy_evidence_last,
+                'Self_Consistency_MV_Confidence': log.self_consistency_MV_confidence,
+                'Self_Consistency_MV_Final_Answer': log.self_consistency_MV_final_answer,
+                'Self_Consistency_MV_Accuracy': log.self_consistency_MV_accuracy,
                 }
             list.append(b)
         return list
@@ -183,12 +173,9 @@ class direct_probability_ddm_logger(logger):
                 'Prompt',
                 'Target',
                 'Final_Answer_Count',
-                'Self_Consistency_MV_Confidence_Evidence_0',
-                'Self_Consistency_MV_Final_Answer_Evidence_0',
-                'Self_Consistency_MV_Accuracy_Evidence_0',
-                'Self_Consistency_MV_Confidence_Evidence_Last',
-                'Self_Consistency_MV_Final_Answer_Evidence_Last',
-                'Self_Consistency_MV_Accuracy_Evidence_Last',
+                'Self_Consistency_MV_Confidence',
+                'Self_Consistency_MV_Final_Answer',
+                'Self_Consistency_MV_Accuracy',
                 ]
         
     def convert_final_answer_buffer(self):
@@ -229,23 +216,22 @@ class direct_probability_ddm_logger(logger):
             for final_answer_log in log.final_answer_list:
                 final_answer_log: direct_probability_ddm_final_answer_log_entity
 
-                for evidence_log in final_answer_log.evidence_list:
-                    evidence_log: direct_probability_ddm_evidence_log_entity
-                    b = {
-                        'Sample_ID': log.sample_ID,
-                        'Log_Entity_ID': evidence_log.final_answer_log_entity.log_entity.ID,
-                        'Final_Answer_Log_ID': evidence_log.final_answer_log_entity.ID,
-                        'Final_Answer': evidence_log.final_answer_log_entity.final_answer,
-                        'Evidence_ID': evidence_log.ID,
-                        'Evidence_Number': evidence_log.number,
-                        'Final_Answer_Prob': evidence_log.final_answer_prob,
-                        'Cross_Answer_Attraction': evidence_log.cross_answer_attraction,
-                        'Evidence_Gain': evidence_log.evidence_gain,
-                        'Attraction_Gain': evidence_log.attraction_gain,
-                        'Final_Answer_Loss': evidence_log.final_answer_loss,
-                        'Evidence_Gain_Loss': evidence_log.evidence_gain_loss,
-                        }
-                    list.append(b)
+                for log_detail in final_answer_log.self_consistency_list:
+                    for _, evidence_log in log_detail.evidence_map.items():
+                        evidence_log: direct_probability_ddm_evidence_log_entity
+                        b = {
+                            'Sample_ID': log.sample_ID,
+                            'Log_Entity_ID': log.ID,
+                            'Final_Answer_Log_ID': final_answer_log.ID,
+                            'Final_Answer': final_answer_log.final_answer,
+                            'Log_Detail_ID': log_detail.ID,
+                            'Evidence_Number': evidence_log.evidence_number,
+                            'Final_Answer_Prob': evidence_log.final_answer_prob,
+                            'Evidence_Gain_Prob': evidence_log.evidence_gain_prob,
+                            'Completion': evidence_log.completion,
+                            'Reasoning': evidence_log.reasoning,
+                            }
+                        list.append(b)
         return list
 
     def get_evidence_fieldnames(self):
@@ -254,14 +240,12 @@ class direct_probability_ddm_logger(logger):
                 'Log_Entity_ID',
                 'Final_Answer_Log_ID',
                 'Final_Answer',
-                'Evidence_ID',
+                'Log_Detail_ID',
                 'Evidence_Number',
                 'Final_Answer_Prob',
-                'Cross_Answer_Attraction',
-                'Evidence_Gain',
-                'Attraction_Gain',
-                'Final_Answer_Loss',
-                'Evidence_Gain_Loss',
+                'Evidence_Gain_Prob',
+                'Completion',
+                'Reasoning',
                 ]
 
     def convert_samples_buffer(self):
@@ -277,9 +261,9 @@ class direct_probability_ddm_logger(logger):
                     b = {
                         'Sample_ID': log.sample_ID,
                         'ID': sample_log.ID,
-                        'Final_Answer_Log_ID': sample_log.final_answer_log_entity.ID,
                         'Log_Entity_ID': sample_log.final_answer_log_entity.log_entity.ID,
-                        'Evidence_Number': sample_log.evidence_log_entity.number,
+                        'Final_Answer_Log_ID': sample_log.final_answer_log_entity.ID,
+                        'Final_Answer': sample_log.final_answer_log_entity.final_answer,
                         'Prompt': sample_log.prompt,
                         'Completion': sample_log.completion,
                         'Token_Count': sample_log.token_count,
@@ -300,9 +284,9 @@ class direct_probability_ddm_logger(logger):
         return [
                 'Sample_ID',
                 'ID',
-                'Final_Answer_Log_ID',
                 'Log_Entity_ID',
-                'Evidence_Number',
+                'Final_Answer_Log_ID',
+                'Final_Answer',
                 'Prompt',
                 'Completion',
                 'Token_Count',
