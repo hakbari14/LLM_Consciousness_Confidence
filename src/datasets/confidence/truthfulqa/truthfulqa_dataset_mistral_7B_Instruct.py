@@ -8,3 +8,9 @@ class truthfulqa_dataset_mistral_7B_Instruct(truthfulqa_dataset):
         super().__init__(config)
 
 
+    def get_final_answer_instruction(self) -> str:
+        return (
+            "\n\n"
+            "Therefore, the final answer is "
+            "\\boxed{"
+        )

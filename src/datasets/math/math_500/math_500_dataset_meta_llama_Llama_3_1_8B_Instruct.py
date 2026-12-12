@@ -25,4 +25,9 @@ class math_500_dataset_meta_llama_Llama_3_1_8B_Instruct(math_500_dataset):
         
         return self.tokenizer.apply_chat_template(prefix, tokenize=False, continue_final_message=True)
 
-
+    def get_final_answer_instruction(self) -> str:
+        return (
+            "\n\n"
+            "Therefore, the final answer is "
+            "\\boxed{"
+        )

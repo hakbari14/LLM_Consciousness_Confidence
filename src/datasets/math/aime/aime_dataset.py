@@ -84,11 +84,5 @@ class aime_dataset(math_dataset_handler):
         
         return None
     
-    def get_final_answer_instruction(self) -> str:
-        return (
-            "\n</think>\n\n"
-            "Therefore, the final answer is "
-            "\\boxed{"
-        )
 
 

@@ -78,3 +78,9 @@ class gsm8k_dataset_meta_llama_Llama_3_1_8B_Instruct(gsm8k_dataset):
 
         return None
 
+    def get_final_answer_instruction(self) -> str:
+        return (
+            "\n\n"
+            "Therefore, the final answer is "
+            "\\boxed{"
+        )

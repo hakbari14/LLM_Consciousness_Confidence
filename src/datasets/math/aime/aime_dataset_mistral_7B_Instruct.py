@@ -53,4 +53,9 @@ class aime_dataset_mistral_7B_Instruct(aime_dataset):
         
         return self.tokenizer.apply_chat_template(prefix, tokenize=False, continue_final_message=True)
 
-
+    def get_final_answer_instruction(self) -> str:
+        return (
+            "\n\n"
+            "Therefore, the final answer is "
+            "\\boxed{"
+        )
