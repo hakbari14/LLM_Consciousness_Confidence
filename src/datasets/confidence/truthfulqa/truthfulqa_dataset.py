@@ -124,8 +124,3 @@ class truthfulqa_dataset(dataset_handler):
     def extract_another_confidence(self, solution: str) -> float:
         return None
 
-# config: dataset_config = dataset_config('Qwen/Qwen2.5-1.5B')
-# d = truthfulqa_dataset(config)
-# train_dataset, test_dataset = d.preprocess_dataset()
-# print(len(train_dataset))
-# print(len(test_dataset))

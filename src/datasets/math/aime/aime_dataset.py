@@ -84,11 +84,11 @@ class aime_dataset(math_dataset_handler):
         
         return None
     
+    def get_final_answer_instruction(self) -> str:
+        return (
+            "\n</think>\n\n"
+            "Therefore, the final answer is "
+            "\\boxed{"
+        )
 
 
-# config = dataset_config('/home/hr_akbari/.cache/huggingface/hub/models--deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/snapshots/916b56a44061fd5cd7d6a8fb632557ed4f724f60')
-# config.set_pipeline_type(llm_pipeline_type_enum.INFERENCE)
-# d = aime_dataset(config)
-# train_dataset, test_dataset = d.preprocess_dataset()
-# print(len(train_dataset))
-# print(len(test_dataset))

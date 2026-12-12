@@ -50,6 +50,7 @@ class direct_probability_diffusion_decision_model(ABC):
         
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.dataset = None
+        self.final_answer_instruction = self.get_dataset().get_final_answer_instruction()
         
 
     def run(self, from_run_number: int , to_run_number: int) -> None:
@@ -178,7 +179,7 @@ class direct_probability_diffusion_decision_model(ABC):
                             
                             log_detail.final_answer_log_entity = final_answer_log
                             final_answer_log.add_self_consistency_list(log_detail)
-                            log_detail.create_evidence_map(self.tokenizer, response, prompt, list(output.prompt_token_ids), self.get_dataset().get_final_answer_instruction(), self.number_of_evidence)
+                            log_detail.create_evidence_map(self.tokenizer, response, prompt, list(output.prompt_token_ids), self.final_answer_instruction, self.number_of_evidence)
                             
                         except Exception as e:
                             logging.exception("An exception occurred")                        
@@ -211,7 +212,7 @@ class direct_probability_diffusion_decision_model(ABC):
     
         batch_size = 128
         sampling_params = SamplingParams(
-                max_tokens=self.get_max_new_tokens(), 
+                max_tokens=8, 
                 temperature=1.0, 
                 n = 1, 
                 top_p= 0.9, 

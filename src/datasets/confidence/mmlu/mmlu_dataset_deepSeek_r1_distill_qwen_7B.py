@@ -7,6 +7,13 @@ class mmlu_dataset_deepSeek_r1_distill_qwen_7B(mmlu_dataset):
     def __init__(self, config: dataset_config) -> None:
         super().__init__(config)
 
+    def get_final_answer_instruction(self) -> str:
+        return (
+            "\n</think>\n\n"
+            "Therefore, the final answer is "
+            "\\boxed{"
+        )
+
 
 
 

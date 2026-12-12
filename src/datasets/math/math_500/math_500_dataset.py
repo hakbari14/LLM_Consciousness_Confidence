@@ -81,5 +81,10 @@ class math_500_dataset(math_dataset_handler):
         else: 
             return self.tokenizer.apply_chat_template(prefix, tokenize=False, continue_final_message=True)
 
-
+    def get_final_answer_instruction(self) -> str:
+        return (
+            "\n</think>\n\n"
+            "Therefore, the final answer is "
+            "\\boxed{"
+        )
 

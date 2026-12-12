@@ -37,4 +37,10 @@ class gpqa_dataset_qwen3_8B(gpqa_dataset):
 
         return self.tokenizer.apply_chat_template(prefix, tokenize=False, continue_final_message=True, enable_thinking=True)
 
+    def get_final_answer_instruction(self) -> str:
+        return (
+            "\n</think>\n\n"
+            "Therefore, the final answer is "
+            "\\boxed{"
+        )
 

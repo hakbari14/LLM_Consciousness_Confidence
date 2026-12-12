@@ -86,10 +86,3 @@ class gpqa_dataset(math_dataset_handler):
         else: 
             return self.tokenizer.apply_chat_template(prefix, tokenize=False, continue_final_message=True)
 
-
-# config = dataset_config('Qwen/Qwen2.5-1.5B')
-# config.set_pipeline_type(llm_pipeline_type_enum.INFERENCE)
-# d = math_500_dataset(config)
-# train_dataset, test_dataset = d.preprocess_dataset()
-# print(len(train_dataset))
-# print(len(test_dataset))

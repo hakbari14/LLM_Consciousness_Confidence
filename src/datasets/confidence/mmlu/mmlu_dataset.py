@@ -144,9 +144,3 @@ class mmlu_dataset(dataset_handler):
     def extract_another_confidence(self, solution: str) -> float:
         return None
 
-# config: dataset_config = dataset_config('Qwen/Qwen2.5-1.5B')
-# config.set_max_test_dataset_size_per_category(12)
-# d = mmlu_dataset(config)
-# train_dataset, test_dataset = d.preprocess_dataset()
-# print(len(train_dataset))
-# print(len(test_dataset))
