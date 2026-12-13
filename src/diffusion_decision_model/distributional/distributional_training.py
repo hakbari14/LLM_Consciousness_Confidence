@@ -140,8 +140,8 @@ def readable(path):
     return path
 
 
-def budget_answers(benchmark):
-    """{question: the budget run's first 5 nv answers}, or {} when the budget run is not readable.
+def budget_answers(benchmark, count=5 * NUMBER_OF_EVIDENCE):
+    """{question: the budget run's first count answers}, or {} when the budget run is not readable.
 
     The budget run samples answers from the bare question.  It is matched on the question
     text, because the two runs number their questions differently.
@@ -154,7 +154,7 @@ def budget_answers(benchmark):
     questions = pd.read_csv(questions_file, dtype=str, usecols=['Sample_ID', 'Question'])
     samples = pd.read_csv(samples_file, dtype=str, usecols=['Parent_ID', 'Compared_Final_Answer'])
     answers = samples.groupby('Parent_ID', sort=False)['Compared_Final_Answer'].apply(list)
-    return {question.strip(): answers.get(sample_id, [])[:5 * NUMBER_OF_EVIDENCE]
+    return {question.strip(): answers.get(sample_id, [])[:count]
             for sample_id, question in zip(questions['Sample_ID'], questions['Question'])}
 
 
@@ -225,17 +225,17 @@ def load_answers(benchmark):
     return data
 
 
-def feature_matrix(data, feature_set):
-    columns = FEATURE_SETS[feature_set]
-    if columns == 'representation':
-        width = len(data['representation'].dropna().iloc[0])
+def feature_matrix(data, columns):
+    """The columns as a matrix, or, given one column's name, its hidden state vectors."""
+    if isinstance(columns, str):
+        width = len(data[columns].dropna().iloc[0])
         return np.stack([vector if isinstance(vector, np.ndarray) else np.full(width, np.nan)
-                         for vector in data['representation']])
+                         for vector in data[columns]])
     return data[columns].to_numpy(dtype=float)
 
 
-def fit_and_predict(train, test, feature_set, standardize, class_weight):
-    """The probability that each test answer is right, and whether the fit converged.
+def fit_and_predict(train, test, columns, standardize, class_weight):
+    """The probability that each test sample is right, and whether the fit converged.
 
     A missing feature becomes its training mean; the scale, when set, is the training rows' too.
     """
@@ -243,9 +243,9 @@ def fit_and_predict(train, test, feature_set, standardize, class_weight):
                           LogisticRegression(max_iter=MAX_ITER, random_state=42, class_weight=class_weight))
     with warnings.catch_warnings():
         warnings.simplefilter('ignore', category=ConvergenceWarning)
-        model.fit(feature_matrix(train, feature_set), train['label'])
+        model.fit(feature_matrix(train, columns), train['label'])
     converged = bool(np.all(model[-1].n_iter_ < MAX_ITER))
-    return model.predict_proba(feature_matrix(test, feature_set))[:, 1], converged
+    return model.predict_proba(feature_matrix(test, columns))[:, 1], converged
 
 
 def expected_calibration_error(labels, confidence, bins=10):
@@ -271,9 +271,10 @@ def metrics(labels, confidence):
     return roc, expected_calibration_error(labels, confidence)
 
 
-def measure(held_out, method, labels, confidence):
+def measure(held_out, method, labels, confidence, questions=None):
     """One table row: the metrics, and their spread when the held out answers are drawn again.
-    The draws come from one fixed seed, so every method is redrawn on the same answers."""
+    The draws come from one fixed seed, so every method is redrawn on the same answers.  With
+    questions given, whole questions are drawn, each with all its rows."""
     labels, confidence = np.asarray(labels), np.asarray(confidence, dtype=float)
     kept = ~np.isnan(confidence)
     labels, confidence = labels[kept], confidence[kept]
@@ -285,28 +286,32 @@ def measure(held_out, method, labels, confidence):
 
     row['roc_auc'], row['ece'] = metrics(labels, confidence)
     random = np.random.default_rng(42)
-    draws = [random.integers(0, len(labels), len(labels)) for _ in range(BOOTSTRAP_DRAWS)]
+    if questions is None:
+        draws = [random.integers(0, len(labels), len(labels)) for _ in range(BOOTSTRAP_DRAWS)]
+    else:
+        rows = pd.Series(np.arange(len(labels))).groupby(np.asarray(questions)[kept]).apply(np.array).to_numpy()
+        draws = [np.concatenate(rows[random.integers(0, len(rows), len(rows))]) for _ in range(BOOTSTRAP_DRAWS)]
     with warnings.catch_warnings():
         warnings.simplefilter('ignore', category=RuntimeWarning)
         row['roc_auc_sd'], row['ece_sd'] = np.nanstd([metrics(labels[draw], confidence[draw]) for draw in draws], axis=0)
     return row
 
 
-def table(feature_set, held_out_name, rows):
+def table(feature_set, held_out_name, rows, target='answer'):
     """One held out group's table, in the layout of the CoT-EIG ablation files."""
     lines = ['', '=' * TABLE_WIDTH, f"== ablation, features: {feature_set}, held out: {held_out_name}", '=' * TABLE_WIDTH,
-             f"{'held out':<20}{'target':>6} {'method':<26}{'scaled':>7}{'weight':>10}{'fit':>5}"
+             f"{'held out':<20}{'target':>8} {'method':<26}{'scaled':>7}{'weight':>10}{'fit':>5}"
              f"{'train':>7}{'test':>6}{'minority':>9}{'ROC':>8}{'ROCsd':>8}{'ECE':>10}{'ECEsd':>8}",
              '-' * TABLE_WIDTH]
     for row in rows:
-        lines.append(f"{held_out_name:<20}{'answer':>6} {row['method']:<26}{row['scaled']:>7}{row['weight']:>10}{row['fit']:>5}"
+        lines.append(f"{held_out_name:<20}{target:>8} {row['method']:<26}{row['scaled']:>7}{row['weight']:>10}{row['fit']:>5}"
                      f"{row['train']:>7}{row['test']:>6}{row['minority']:>9}{row['roc_auc']:>8.3f}{row['roc_auc_sd']:>8.3f}"
                      f"{row['ece']:>10.3f}{row['ece_sd']:>8.3f}")
     lines.append('-' * TABLE_WIDTH)
     return '\n'.join(lines)
 
 
-def main_average(rows, counted):
+def main_average(rows, counted, target='answer'):
     """The mean of every (method, standardize, class weight) over the counted groups.  Each
     group is resampled on its own, so the sd of a mean of k of them is sqrt(sum of sd squared) / k,
     over the groups that have the metric."""
@@ -318,34 +323,79 @@ def main_average(rows, counted):
         average.insert(average.columns.get_loc(metric) + 1, f'{metric}_sd',
                        scored.groupby(keys, sort=False)[f'{metric}_sd'].agg(lambda sd: np.sqrt(np.nansum(sd ** 2)) / len(sd)))
     average = average.reset_index().rename(columns={'scaled': 'standardize', 'weight': 'class_weight'})
-    average.insert(0, 'target', 'answer')
+    average.insert(0, 'target', target)
     return average
 
 
-def header(data, feature_set = None):
+def header(data, setting, method_contents, feature_set=None, unit='answer'):
     """What the file holds: the setting, the features (of one feature set, or of every method),
     the held out groups and the benchmarks."""
-    counts = data.groupby('benchmark', sort=False).agg(questions=('Sample_ID', 'nunique'), answers=('label', 'size'),
+    counts = data.groupby('benchmark', sort=False).agg(questions=('Sample_ID', 'nunique'), samples=('label', 'size'),
                                                          right=('label', 'mean'))
     labels, confidence = data['label'].to_numpy(), data['SC-10'].to_numpy()
-    lines = [f'distributional DDM, {MODEL}, nv {NUMBER_OF_EVIDENCE}, run {RUN_NUMBER}',
-             'one sample per (question, answer); its label is whether that answer is right',
-             'trained methods: logistic regression, trained on every group but the one held out, fitted four ways:',
-             '    standardize False / True, class weight none / balanced']
+    lines = setting + ['trained methods: logistic regression, trained on every group but the one held out, fitted four ways:',
+                       '    standardize False / True, class weight none / balanced']
     if feature_set:
-        lines += [f'features of {feature_set}: {METHOD_CONTENTS[feature_set]}']
+        lines += [f'features of {feature_set}: {method_contents[feature_set]}']
     else:
-        lines += ['', 'methods:'] + [f'    {method:<26}{contents}' for method, contents in METHOD_CONTENTS.items()]
+        lines += ['', 'methods:'] + [f'    {method:<26}{contents}' for method, contents in method_contents.items()]
     lines += ['', 'held out groups:']
     lines += [f'    {name:<27}{", ".join(group)}' for name, group in HELD_OUT_GROUPS.items()]
     lines += ['', 'benchmarks:']
-    lines += [f'    {name:<12}{row.questions:>6.0f} questions {row.answers:>6.0f} answers {row.right:>5.0%} right'
+    lines += [f'    {name:<12}{row.questions:>6.0f} questions {row.samples:>6.0f} {unit}s {row.right:>5.0%} right'
               for name, row in counts.iterrows()]
     lines += ['', 'self consistency confidence (SC-10), every benchmark pooled, nothing held out', '-' * TABLE_WIDTH,
               f'Accuracy : {labels.mean():.4f}',
               f'ROC : {roc_auc_score(labels, confidence):.4f}',
               f'ECE : {expected_calibration_error(labels, confidence):.4f}', '-' * TABLE_WIDTH]
     return '\n'.join(lines)
+
+
+def write_reports(data, rows, setting, method_contents, out_directory, unit='answer'):
+    """ablation_<feature set>.txt for every trained feature set, and ablation_all_methods.txt."""
+    trained = list(dict.fromkeys(row['method'] for row in rows if row['scaled'] != '-'))
+    untrained = list(dict.fromkeys(row['method'] for row in rows if row['scaled'] == '-'))
+
+    # The main average counts every benchmark once: the domains held out together, and a
+    # benchmark held out alone only when it has enough of the rarer class.
+    counted = [held_out for held_out, group in HELD_OUT_GROUPS.items()
+               if len(group) > 1 or next(row for row in rows if row['held_out'] == held_out)['minority'] >= MINORITY_FLOOR]
+
+    os.makedirs(out_directory, exist_ok=True)
+    for feature_set in trained:
+        file_rows = [row for row in rows if row['method'] in [feature_set] + untrained]
+        sections = [header(data, setting, method_contents, feature_set, unit)]
+        for held_out, group in HELD_OUT_GROUPS.items():
+            if len(group) > 1:
+                sections.append(f'\n\nheld out as a domain: {held_out}')
+            sections.append(table(feature_set, ",".join(group), [row for row in file_rows if row['held_out'] == held_out], unit))
+        sections += [f"\n\nMAIN AVERAGE, over these {len(counted)} held out groups: {', '.join(counted)}",
+                     'every benchmark counted exactly once, the domains held out together,',
+                     f'and only groups carrying at least {MINORITY_FLOOR} of the rarer class', '',
+                     main_average(file_rows, counted, unit).to_string(index=False, float_format='{:.3f}'.format)]
+        path = f'{out_directory}/ablation_{feature_set}.txt'
+        with open(path, 'w') as output:
+            output.write('\n'.join(sections) + '\n')
+        print(f'wrote {path}')
+
+    # Every method side by side, the trained ones in the reported setting (unscaled, no class
+    # weight): the main average, then each held out group's ROC and ECE.
+    reported = [row for row in rows if row['scaled'] in ('False', '-') and row['weight'] in ('none', '-')]
+    average = main_average(reported, counted, unit)
+    by_group = pd.DataFrame(reported).set_index(['method', 'held_out'])
+    sections = [header(data, setting, method_contents, unit=unit),
+                f"\n\nMAIN AVERAGE of every method, over these {len(counted)} held out groups: {', '.join(counted)}",
+                'trained methods shown unscaled with no class weight, the setting the paper reports', '',
+                average.to_string(index=False, float_format='{:.3f}'.format)]
+    for metric in ['roc_auc', 'ece']:
+        per_group = by_group[metric].unstack().reindex(index=average['method'], columns=list(HELD_OUT_GROUPS))
+        sections += [f'\n\n{metric} of every method, per held out group:', '',
+                     per_group.to_string(float_format='{:.3f}'.format)]
+    path = f'{out_directory}/ablation_all_methods.txt'
+    with open(path, 'w') as output:
+        output.write('\n'.join(sections) + '\n')
+    print(f'wrote {path}')
+    print('\n'.join(sections[1:5]))
 
 
 if __name__ == '__main__':
@@ -357,53 +407,15 @@ if __name__ == '__main__':
     for held_out, group in HELD_OUT_GROUPS.items():
         test = data[data['benchmark'].isin(group)]
         train = data[~data['benchmark'].isin(group)]
-        for feature_set in FEATURE_SETS:
+        for feature_set, columns in FEATURE_SETS.items():
             for standardize, class_weight in SWITCHES:
-                probability, converged = fit_and_predict(train, test, feature_set, standardize, class_weight)
+                probability, converged = fit_and_predict(train, test, columns, standardize, class_weight)
                 rows.append({**measure(held_out, feature_set, test['label'], probability), 'scaled': str(standardize),
                              'weight': class_weight or 'none', 'fit': 'ok' if converged else 'STOP', 'train': len(train)})
         for name, confidence in UNTRAINED.items():
             rows.append({**measure(held_out, name, test['label'], confidence(test)),
                          'scaled': '-', 'weight': '-', 'fit': 'ok', 'train': 0})
 
-    # The main average counts every benchmark once: the domains held out together, and a
-    # benchmark held out alone only when it has enough of the rarer class.
-    counted = [held_out for held_out, group in HELD_OUT_GROUPS.items()
-               if len(group) > 1 or next(row for row in rows if row['held_out'] == held_out)['minority'] >= MINORITY_FLOOR]
-
-    os.makedirs(OUT_DIRECTORY, exist_ok=True)
-    for feature_set in FEATURE_SETS:
-        methods = [feature_set] + list(UNTRAINED)
-        file_rows = [row for row in rows if row['method'] in methods]
-        sections = [header(data, feature_set)]
-        for held_out, group in HELD_OUT_GROUPS.items():
-            if len(group) > 1:
-                sections.append(f'\n\nheld out as a domain: {held_out}')
-            sections.append(table(feature_set, ",".join(group), [row for row in file_rows if row['held_out'] == held_out]))
-        sections += [f"\n\nMAIN AVERAGE, over these {len(counted)} held out groups: {', '.join(counted)}",
-                     'every benchmark counted exactly once, the domains held out together,',
-                     f'and only groups carrying at least {MINORITY_FLOOR} of the rarer class', '',
-                     main_average(file_rows, counted).to_string(index=False, float_format='{:.3f}'.format)]
-        path = f'{OUT_DIRECTORY}/ablation_{feature_set}.txt'
-        with open(path, 'w') as output:
-            output.write('\n'.join(sections) + '\n')
-        print(f'wrote {path}')
-
-    # Every method side by side, the trained ones in the reported setting (unscaled, no class
-    # weight): the main average, then each held out group's ROC and ECE.
-    reported = [row for row in rows if row['scaled'] in ('False', '-') and row['weight'] in ('none', '-')]
-    average = main_average(reported, counted)
-    by_group = pd.DataFrame(reported).set_index(['method', 'held_out'])
-    sections = [header(data),
-                f"\n\nMAIN AVERAGE of every method, over these {len(counted)} held out groups: {', '.join(counted)}",
-                'trained methods shown unscaled with no class weight, the setting the paper reports', '',
-                average.to_string(index=False, float_format='{:.3f}'.format)]
-    for metric in ['roc_auc', 'ece']:
-        per_group = by_group[metric].unstack().reindex(index=average['method'], columns=list(HELD_OUT_GROUPS))
-        sections += [f'\n\n{metric} of every method, per held out group:', '',
-                     per_group.to_string(float_format='{:.3f}'.format)]
-    path = f'{OUT_DIRECTORY}/ablation_all_methods.txt'
-    with open(path, 'w') as output:
-        output.write('\n'.join(sections) + '\n')
-    print(f'wrote {path}')
-    print('\n'.join(sections[1:5]))
+    setting = [f'distributional DDM, {MODEL}, nv {NUMBER_OF_EVIDENCE}, run {RUN_NUMBER}',
+               'one sample per (question, answer); its label is whether that answer is right']
+    write_reports(data, rows, setting, METHOD_CONTENTS, OUT_DIRECTORY)

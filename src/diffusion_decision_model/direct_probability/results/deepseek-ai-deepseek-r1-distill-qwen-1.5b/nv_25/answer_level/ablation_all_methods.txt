@@ -1,0 +1,94 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 25, run 1
+answer level: one sample per (question, answer); its label is whether that answer is right
+trained methods: logistic regression, trained on every group but the one held out, fitted four ways:
+    standardize False / True, class weight none / balanced
+
+methods:
+    DP-Answer                 Final_Answer_Prob, Evidence_Gain_Prob at each step 0-24, averaged over the answer's responses
+    DP-Answer+PromptRep       the features of DP-Answer and Representation_Score, the chance of being right read from the prompt representation
+    Logit_Feat                loss, sequence probability, length normalized probability, entropy, mean entropy, averaged over the answer's responses
+    LastRep                   mean last layer hidden state of the completion, averaged over the answer's responses
+    DP-Answer-Last            untrained: Final_Answer_Prob at the last step 24
+    SC-10                     untrained: share of the question's ten step 0 responses that gave this answer
+    SC-Budget                 untrained: share of the budget run's first 5 nv logged responses that gave this answer
+    Sum-Loss                  untrained: minus the summed loss
+    Mean-Loss                 untrained: minus the loss per token
+    Sum-Ent                   untrained: minus the summed entropy
+    Mean-Ent                  untrained: minus the entropy per token
+    Mean-Prob                 untrained: length normalized sequence probability
+
+held out groups:
+    mathematics                gsm8k, math500, aime
+    multiple choice knowledge  mmlu, mmlu_pro
+    gpqa                       gpqa
+    truthfulqa                 truthfulqa
+
+benchmarks:
+    gsm8k         1319 questions   3159 answers   39% right
+    math500        416 questions    470 answers   88% right
+    aime           257 questions    474 answers   39% right
+    gpqa           198 questions    628 answers   28% right
+    mmlu           568 questions   1426 answers   36% right
+    mmlu_pro       525 questions   1823 answers   21% right
+    truthfulqa     684 questions   1892 answers   28% right
+
+self consistency confidence (SC-10), every benchmark pooled, nothing held out
+-----------------------------------------------------------------------------------------------------------------------------------
+Accuracy : 0.3482
+ROC : 0.8279
+ECE : 0.0425
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+MAIN AVERAGE of every method, over these 4 held out groups: mathematics, multiple choice knowledge, gpqa, truthfulqa
+trained methods shown unscaled with no class weight, the setting the paper reports
+
+target              method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
+answer           DP-Answer       False         none    0.608       0.007 0.147   0.004
+answer DP-Answer+PromptRep       False         none    0.608       0.007 0.146   0.005
+answer          Logit_Feat       False         none    0.577       0.005 0.061   0.004
+answer             LastRep       False         none    0.572       0.005 0.243   0.005
+answer      DP-Answer-Last           -            -    0.547       0.007 0.523   0.005
+answer               SC-10           -            -    0.732       0.008 0.117   0.008
+answer           SC-Budget           -            -    0.766       0.008 0.070   0.005
+answer            Sum-Loss           -            -    0.566       0.006 0.455   0.005
+answer           Mean-Loss           -            -    0.554       0.005 0.226   0.013
+answer             Sum-Ent           -            -    0.569       0.006 0.453   0.005
+answer            Mean-Ent           -            -    0.558       0.005 0.233   0.013
+answer           Mean-Prob           -            -    0.563       0.005 0.373   0.004
+
+
+roc_auc of every method, per held out group:
+
+held_out             mathematics  multiple choice knowledge  gpqa  truthfulqa
+method                                                                       
+DP-Answer                  0.757                      0.592 0.501       0.581
+DP-Answer+PromptRep        0.757                      0.583 0.510       0.581
+Logit_Feat                 0.602                      0.625 0.556       0.526
+LastRep                    0.684                      0.555 0.545       0.506
+DP-Answer-Last             0.589                      0.536 0.501       0.565
+SC-10                      0.940                      0.725 0.618       0.645
+SC-Budget                  0.975                      0.774 0.655       0.660
+Sum-Loss                   0.579                      0.584 0.569       0.531
+Mean-Loss                  0.577                      0.592 0.527       0.521
+Sum-Ent                    0.582                      0.591 0.570       0.532
+Mean-Ent                   0.592                      0.597 0.524       0.519
+Mean-Prob                  0.589                      0.595 0.528       0.540
+
+
+ece of every method, per held out group:
+
+held_out             mathematics  multiple choice knowledge  gpqa  truthfulqa
+method                                                                       
+DP-Answer                  0.241                      0.095 0.094       0.159
+DP-Answer+PromptRep        0.240                      0.109 0.085       0.149
+Logit_Feat                 0.098                      0.039 0.077       0.032
+LastRep                    0.211                      0.303 0.220       0.239
+DP-Answer-Last             0.396                      0.560 0.538       0.601
+SC-10                      0.084                      0.101 0.098       0.185
+SC-Budget                  0.044                      0.053 0.072       0.111
+Sum-Loss                   0.482                      0.512 0.339       0.486
+Mean-Loss                  0.312                      0.173 0.240       0.181
+Sum-Ent                    0.480                      0.516 0.338       0.477
+Mean-Ent                   0.287                      0.210 0.262       0.174
+Mean-Prob                  0.413                      0.365 0.407       0.305

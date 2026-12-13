@@ -1,0 +1,128 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 15, run 1
+answer level: one sample per (question, answer); its label is whether that answer is right
+trained methods: logistic regression, trained on every group but the one held out, fitted four ways:
+    standardize False / True, class weight none / balanced
+features of DP-Answer+PromptRep: the features of DP-Answer and Representation_Score, the chance of being right read from the prompt representation
+
+held out groups:
+    mathematics                gsm8k, math500, aime
+    multiple choice knowledge  mmlu, mmlu_pro
+    gpqa                       gpqa
+    truthfulqa                 truthfulqa
+
+benchmarks:
+    gsm8k         1319 questions   3216 answers   39% right
+    math500        406 questions    466 answers   87% right
+    aime           247 questions    473 answers   40% right
+    gpqa           198 questions    605 answers   29% right
+    mmlu           569 questions   1451 answers   35% right
+    mmlu_pro       532 questions   1848 answers   20% right
+    truthfulqa     684 questions   1936 answers   28% right
+
+self consistency confidence (SC-10), every benchmark pooled, nothing held out
+-----------------------------------------------------------------------------------------------------------------------------------
+Accuracy : 0.3435
+ROC : 0.8372
+ECE : 0.0388
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+held out as a domain: mathematics
+
+===================================================================================================================================
+== ablation, features: DP-Answer+PromptRep, held out: gsm8k,math500,aime
+===================================================================================================================================
+held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
+-----------------------------------------------------------------------------------------------------------------------------------
+gsm8k,math500,aime    answer DP-Answer+PromptRep         False      none   ok   5840  4155     1837   0.767   0.006     0.228   0.007
+gsm8k,math500,aime    answer DP-Answer+PromptRep         False  balanced   ok   5840  4155     1837   0.762   0.006     0.114   0.006
+gsm8k,math500,aime    answer DP-Answer+PromptRep          True      none   ok   5840  4155     1837   0.767   0.006     0.229   0.007
+gsm8k,math500,aime    answer DP-Answer+PromptRep          True  balanced   ok   5840  4155     1837   0.762   0.006     0.113   0.006
+gsm8k,math500,aime    answer DP-Answer-Last                  -         -   ok      0  4155     1837   0.620   0.008     0.317   0.008
+gsm8k,math500,aime    answer SC-10                           -         -   ok      0  4155     1837   0.945   0.004     0.097   0.007
+gsm8k,math500,aime    answer SC-Budget                       -         -   ok      0  4154     1836   0.974   0.002     0.041   0.004
+gsm8k,math500,aime    answer Sum-Loss                        -         -   ok      0  4155     1837   0.580   0.008     0.485   0.010
+gsm8k,math500,aime    answer Mean-Loss                       -         -   ok      0  4155     1837   0.579   0.008     0.308   0.013
+gsm8k,math500,aime    answer Sum-Ent                         -         -   ok      0  4155     1837   0.584   0.008     0.484   0.010
+gsm8k,math500,aime    answer Mean-Ent                        -         -   ok      0  4155     1837   0.596   0.008     0.296   0.011
+gsm8k,math500,aime    answer Mean-Prob                       -         -   ok      0  4155     1837   0.593   0.008     0.419   0.009
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+held out as a domain: multiple choice knowledge
+
+===================================================================================================================================
+== ablation, features: DP-Answer+PromptRep, held out: mmlu,mmlu_pro
+===================================================================================================================================
+held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
+-----------------------------------------------------------------------------------------------------------------------------------
+mmlu,mmlu_pro         answer DP-Answer+PromptRep         False      none   ok   6696  3299      883   0.604   0.010     0.094   0.005
+mmlu,mmlu_pro         answer DP-Answer+PromptRep         False  balanced   ok   6696  3299      883   0.604   0.010     0.200   0.005
+mmlu,mmlu_pro         answer DP-Answer+PromptRep          True      none   ok   6696  3299      883   0.604   0.010     0.094   0.005
+mmlu,mmlu_pro         answer DP-Answer+PromptRep          True  balanced   ok   6696  3299      883   0.604   0.010     0.200   0.005
+mmlu,mmlu_pro         answer DP-Answer-Last                  -         -   ok      0  3299      883   0.532   0.010     0.541   0.008
+mmlu,mmlu_pro         answer SC-10                           -         -   ok      0  3299      883   0.734   0.009     0.096   0.008
+mmlu,mmlu_pro         answer SC-Budget                       -         -   ok      0  3299      883   0.782   0.009     0.047   0.006
+mmlu,mmlu_pro         answer Sum-Loss                        -         -   ok      0  3299      883   0.590   0.009     0.510   0.014
+mmlu,mmlu_pro         answer Mean-Loss                       -         -   ok      0  3299      883   0.600   0.008     0.148   0.008
+mmlu,mmlu_pro         answer Sum-Ent                         -         -   ok      0  3299      883   0.596   0.010     0.500   0.007
+mmlu,mmlu_pro         answer Mean-Ent                        -         -   ok      0  3299      883   0.607   0.008     0.183   0.012
+mmlu,mmlu_pro         answer Mean-Prob                       -         -   ok      0  3299      883   0.607   0.008     0.370   0.005
+-----------------------------------------------------------------------------------------------------------------------------------
+
+===================================================================================================================================
+== ablation, features: DP-Answer+PromptRep, held out: gpqa
+===================================================================================================================================
+held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
+-----------------------------------------------------------------------------------------------------------------------------------
+gpqa                  answer DP-Answer+PromptRep         False      none   ok   9390   605      175   0.531   0.020     0.088   0.013
+gpqa                  answer DP-Answer+PromptRep         False  balanced   ok   9390   605      175   0.531   0.020     0.091   0.016
+gpqa                  answer DP-Answer+PromptRep          True      none   ok   9390   605      175   0.531   0.020     0.089   0.013
+gpqa                  answer DP-Answer+PromptRep          True  balanced   ok   9390   605      175   0.531   0.020     0.091   0.016
+gpqa                  answer DP-Answer-Last                  -         -   ok      0   605      175   0.489   0.022     0.484   0.016
+gpqa                  answer SC-10                           -         -   ok      0   605      175   0.631   0.028     0.114   0.026
+gpqa                  answer SC-Budget                       -         -   ok      0   605      175   0.653   0.025     0.081   0.016
+gpqa                  answer Sum-Loss                        -         -   ok      0   605      175   0.556   0.015     0.328   0.015
+gpqa                  answer Mean-Loss                       -         -   ok      0   605      175   0.527   0.015     0.244   0.014
+gpqa                  answer Sum-Ent                         -         -   ok      0   605      175   0.556   0.015     0.322   0.015
+gpqa                  answer Mean-Ent                        -         -   ok      0   605      175   0.529   0.015     0.278   0.015
+gpqa                  answer Mean-Prob                       -         -   ok      0   605      175   0.532   0.015     0.401   0.008
+-----------------------------------------------------------------------------------------------------------------------------------
+
+===================================================================================================================================
+== ablation, features: DP-Answer+PromptRep, held out: truthfulqa
+===================================================================================================================================
+held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
+-----------------------------------------------------------------------------------------------------------------------------------
+truthfulqa            answer DP-Answer+PromptRep         False      none   ok   8059  1936      538   0.586   0.014     0.142   0.008
+truthfulqa            answer DP-Answer+PromptRep         False  balanced   ok   8059  1936      538   0.587   0.014     0.258   0.006
+truthfulqa            answer DP-Answer+PromptRep          True      none   ok   8059  1936      538   0.586   0.014     0.141   0.008
+truthfulqa            answer DP-Answer+PromptRep          True  balanced   ok   8059  1936      538   0.587   0.014     0.258   0.006
+truthfulqa            answer DP-Answer-Last                  -         -   ok      0  1936      538   0.561   0.014     0.574   0.007
+truthfulqa            answer SC-10                           -         -   ok      0  1936      538   0.664   0.016     0.154   0.015
+truthfulqa            answer SC-Budget                       -         -   ok      0  1936      538   0.663   0.015     0.113   0.008
+truthfulqa            answer Sum-Loss                        -         -   ok      0  1936      538   0.529   0.012     0.509   0.013
+truthfulqa            answer Mean-Loss                       -         -   ok      0  1936      538   0.517   0.010     0.184   0.009
+truthfulqa            answer Sum-Ent                         -         -   ok      0  1936      538   0.528   0.013     0.507   0.015
+truthfulqa            answer Mean-Ent                        -         -   ok      0  1936      538   0.509   0.009     0.213   0.017
+truthfulqa            answer Mean-Prob                       -         -   ok      0  1936      538   0.537   0.010     0.311   0.006
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+MAIN AVERAGE, over these 4 held out groups: mathematics, multiple choice knowledge, gpqa, truthfulqa
+every benchmark counted exactly once, the domains held out together,
+and only groups carrying at least 30 of the rarer class
+
+target              method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
+answer DP-Answer+PromptRep       False         none    0.622       0.007 0.138   0.004
+answer DP-Answer+PromptRep       False     balanced    0.621       0.007 0.166   0.005
+answer DP-Answer+PromptRep        True         none    0.622       0.007 0.138   0.004
+answer DP-Answer+PromptRep        True     balanced    0.621       0.007 0.166   0.005
+answer      DP-Answer-Last           -            -    0.550       0.007 0.479   0.005
+answer               SC-10           -            -    0.744       0.008 0.115   0.008
+answer           SC-Budget           -            -    0.768       0.008 0.071   0.005
+answer            Sum-Loss           -            -    0.564       0.006 0.458   0.007
+answer           Mean-Loss           -            -    0.556       0.005 0.221   0.006
+answer             Sum-Ent           -            -    0.566       0.006 0.453   0.006
+answer            Mean-Ent           -            -    0.560       0.005 0.242   0.007
+answer           Mean-Prob           -            -    0.567       0.005 0.375   0.003
