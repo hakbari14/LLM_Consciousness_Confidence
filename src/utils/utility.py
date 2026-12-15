@@ -1,5 +1,6 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
+from vllm.outputs import CompletionOutput
 import matplotlib.pyplot as plt
 import torch
 import pandas as pd
@@ -128,25 +129,17 @@ class my_utils(object):
         return loss
 
     @staticmethod
-    def get_avg_prob_from_vllm_output(response, token_start, token_end) -> float:
-
+    def get_avg_prob_from_vllm_output(response: CompletionOutput, token_start: int, token_end: int) -> float:
         if response.logprobs is None:
             return 0.0
 
-        response_logprobs = response.logprobs[token_start:token_end]
+        token_ids = response.token_ids[token_start:token_end]
+        token_logprobs = response.logprobs[token_start:token_end]
+
         probs = []
-        for token_logprobs in response_logprobs:
-            if token_logprobs is None:
+        for token_id, logprobs in zip(token_ids, token_logprobs):
+            if logprobs is None or token_id not in logprobs:
                 continue
+            probs.append(math.exp(logprobs[token_id].logprob))
 
-            token_id = list(token_logprobs.keys())[0]
-            logprob = token_logprobs[token_id].logprob
-            probs.append(math.exp(logprob))
-
-        if not probs:
-            return 0.0
-
-        avg_probs = sum(probs) / len(probs) 
-        return avg_probs
-
-
+        return sum(probs) / len(probs) if probs else 0.0
