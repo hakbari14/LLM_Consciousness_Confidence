@@ -107,26 +107,28 @@ class my_utils(object):
         print(result)
 
     @staticmethod
-    def get_loss_from_vllm_output(response, token_start = 0):
-
+    def get_loss_from_vllm_output(response, token_start: int = 0) -> float | None:
         if response.logprobs is None:
             return None
 
-        response_logprobs = response.logprobs[token_start:]
         logprobs = []
-        for token_logprobs in response_logprobs:
+        for i in range(token_start, len(response.token_ids)):
+            token_logprobs = response.logprobs[i]
             if token_logprobs is None:
                 continue
 
-            token_id = list(token_logprobs.keys())[0]
+            token_id = response.token_ids[i]
+            if token_id not in token_logprobs:
+                continue
+
             logprob = token_logprobs[token_id].logprob
             logprobs.append(logprob)
 
         if not logprobs:
             return None
 
-        loss = -sum(logprobs) 
-        return loss
+        return -sum(logprobs)
+
 
     @staticmethod
     def get_avg_prob_from_vllm_output(response: CompletionOutput, token_start: int, token_end: int) -> float:
