@@ -239,13 +239,17 @@ class direct_probability_diffusion_decision_model(ABC):
                     evidence.completion = response.text
                     question_length = len(self.tokenizer(log.prompt, **self.TOKENIZATION)['input_ids'])
                     evidence.reasoning = self.tokenizer.decode(evidence.partial_prompt_tokens[question_length:] + evidence.instruction_tokens + list(response.token_ids), skip_special_tokens=True)
-
                     try:
                         final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(log.prompt, evidence.reasoning, evidence.log_detail.compared_final_answer)
+                        
                         if final_answer is None or compared_final_answer is None: continue
                         
+                        final_answer_tokens: list[int] = self.tokenizer.encode(final_answer, add_special_tokens=False)
+                        end_index = my_utils.get_token_index_after_final_answer(response, final_answer_tokens)
+                        evidence.final_answer_context = self.tokenizer.decode(response.token_ids[:end_index], skip_special_tokens=False)
+                        
                         if accuracy:
-                            evidence.final_answer_prob = my_utils.get_avg_prob_from_vllm_output(response, 0, len(response.logprobs))
+                            evidence.final_answer_prob = my_utils.get_avg_prob_from_vllm_output(response, 0, end_index)
                         else:
                             evidence.final_answer_prob = 0.0
 

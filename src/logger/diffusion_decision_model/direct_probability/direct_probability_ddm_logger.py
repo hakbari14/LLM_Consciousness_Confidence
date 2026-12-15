@@ -134,6 +134,7 @@ class direct_probability_ddm_logger(logger):
 
                         log_evidence.final_answer_prob = b_row["Final_Answer_Prob"]
                         log_evidence.evidence_gain_prob = b_row["Evidence_Gain_Prob"]
+                        log_evidence.final_answer_context = b_row["Final_Answer_Context"]
                         log_evidence.completion = b_row["Completion"]
                         log_evidence.reasoning = b_row["Reasoning"]
                     
@@ -228,6 +229,7 @@ class direct_probability_ddm_logger(logger):
                             'Evidence_Number': evidence_log.evidence_number,
                             'Final_Answer_Prob': evidence_log.final_answer_prob,
                             'Evidence_Gain_Prob': evidence_log.evidence_gain_prob,
+                            'Final_Answer_Context': evidence_log.final_answer_context,
                             'Completion': evidence_log.completion,
                             'Reasoning': evidence_log.reasoning,
                             }
@@ -244,6 +246,7 @@ class direct_probability_ddm_logger(logger):
                 'Evidence_Number',
                 'Final_Answer_Prob',
                 'Evidence_Gain_Prob',
+                'Final_Answer_Context',
                 'Completion',
                 'Reasoning',
                 ]

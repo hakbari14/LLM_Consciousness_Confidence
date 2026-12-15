@@ -145,3 +145,16 @@ class my_utils(object):
             probs.append(math.exp(logprobs[token_id].logprob))
 
         return sum(probs) / len(probs) if probs else 0.0
+
+    def get_token_index_after_final_answer(response: CompletionOutput, final_answer_tokens: list[int]) -> int:
+        if not final_answer_tokens or len(final_answer_tokens) == 0:
+            return len(response.token_ids)
+
+        response_tokens = response.token_ids
+        final_answer_length = len(final_answer_tokens)
+
+        for i in range(len(response_tokens) - final_answer_length + 1):
+            if response_tokens[i:i + final_answer_length] == final_answer_tokens:
+                return i + final_answer_length
+
+        return len(response_tokens)

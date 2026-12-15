@@ -11,6 +11,7 @@ class direct_probability_ddm_evidence_log_entity:
     partial_prompt : Optional[str] = None
     instruction_tokens : Optional[list[int]] = None
     partial_prompt_tokens : Optional[list[int]] = None
+    final_answer_context : Optional[str] = None
     completion : Optional[str] = None
     reasoning : Optional[str] = None
 
