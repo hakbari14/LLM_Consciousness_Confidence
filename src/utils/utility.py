@@ -146,15 +146,19 @@ class my_utils(object):
 
         return sum(probs) / len(probs) if probs else 0.0
 
-    def get_token_index_after_final_answer(response: CompletionOutput, final_answer_tokens: list[int]) -> int:
-        if not final_answer_tokens or len(final_answer_tokens) == 0:
-            return len(response.token_ids)
+    @staticmethod
+    def get_final_answer_end_index(tokenizer, token_ids: list[int]) -> int | None:
+        """Where the answer ends in a completion of a prompt that ends with "\\boxed{".
 
-        response_tokens = response.token_ids
-        final_answer_length = len(final_answer_tokens)
-
-        for i in range(len(response_tokens) - final_answer_length + 1):
-            if response_tokens[i:i + final_answer_length] == final_answer_tokens:
-                return i + final_answer_length
-
-        return len(response_tokens)
+        The answer ends at the token that closes that brace; braces inside it, as in \\frac{1}{2},
+        are counted.  None if the brace is never closed, so the answer was not finished.
+        """
+        open_braces = 1
+        for i, token_id in enumerate(token_ids):
+            text = tokenizer.decode([token_id])
+            for character in text:
+                open_braces += (character == '{') - (character == '}')
+                if open_braces == 0:
+                    # A token like ")}" still holds a part of the answer, "}." does not.
+                    return i if text.startswith('}') else i + 1
+        return None

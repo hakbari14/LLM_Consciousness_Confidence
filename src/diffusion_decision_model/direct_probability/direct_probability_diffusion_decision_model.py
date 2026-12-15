@@ -212,7 +212,7 @@ class direct_probability_diffusion_decision_model(ABC):
     
         batch_size = 128
         sampling_params = SamplingParams(
-                max_tokens=8, 
+                max_tokens=32, # room for a long answer such as a formula; the text after the answer is not used
                 temperature=1.0, 
                 n = 1, 
                 top_p= 0.9, 
@@ -232,20 +232,19 @@ class direct_probability_diffusion_decision_model(ABC):
                     log = evidence.log_detail.final_answer_log_entity.log_entity
                                         
                     response = output.outputs[0]
-                    # Added: the same check as step 0.  A rollout stopped by the token limit
-                    # never finished, so an answer read from its cut text is not the model's.
-                    if response.finish_reason == 'length': continue
+                    # Only the first answer counts: the model may go on after it and solve the problem again.
+                    # Stopped by the token limit is fine as long as the answer itself was finished.
+                    end_index = my_utils.get_final_answer_end_index(self.tokenizer, response.token_ids)
+                    if end_index is None: continue
 
                     evidence.completion = response.text
                     question_length = len(self.tokenizer(log.prompt, **self.TOKENIZATION)['input_ids'])
-                    evidence.reasoning = self.tokenizer.decode(evidence.partial_prompt_tokens[question_length:] + evidence.instruction_tokens + list(response.token_ids), skip_special_tokens=True)
+                    evidence.reasoning = self.tokenizer.decode(evidence.partial_prompt_tokens[question_length:] + evidence.instruction_tokens + list(response.token_ids[:end_index]), skip_special_tokens=True) + '}'
                     try:
                         final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(log.prompt, evidence.reasoning, evidence.log_detail.compared_final_answer)
                         
                         if final_answer is None or compared_final_answer is None: continue
                         
-                        final_answer_tokens: list[int] = self.tokenizer.encode(final_answer, add_special_tokens=False)
-                        end_index = my_utils.get_token_index_after_final_answer(response, final_answer_tokens)
                         evidence.final_answer_context = self.tokenizer.decode(response.token_ids[:end_index], skip_special_tokens=False)
                         
                         if accuracy:
