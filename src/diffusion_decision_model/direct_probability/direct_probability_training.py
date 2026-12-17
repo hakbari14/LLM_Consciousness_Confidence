@@ -54,11 +54,15 @@ OF_SAMPLE = {'answer': "averaged over the answer's responses", 'response': 'of t
 
 EVIDENCE_COLUMNS = ['Final_Answer_Prob', 'Evidence_Gain_Prob']
 EVIDENCE_FEATURES = [f'{name}_{step}' for step in range(NUMBER_OF_EVIDENCE) for name in EVIDENCE_COLUMNS]
+# Step 0 has no reasoning behind it.  The gain at step 1 is measured from step 0, so it is left out too.
+WITHOUT_STEP_0 = [name for name in EVIDENCE_FEATURES if not name.endswith('_0') and name != 'Evidence_Gain_Prob_1']
 LAST_STEP = f'Final_Answer_Prob_{NUMBER_OF_EVIDENCE - 1}'
 
 # The trained feature sets: column names, or the name of a hidden state vector column.
 FEATURE_SETS = {DP: EVIDENCE_FEATURES,
                 f'{DP}+{MERGED_NAME}': EVIDENCE_FEATURES + ['Representation_Score'],
+                f'{DP}-NoStep0': WITHOUT_STEP_0,
+                f'{DP}-NoStep0+{MERGED_NAME}': WITHOUT_STEP_0 + ['Representation_Score'],
                 'Logit_Feat': LOGIT_COLUMNS,
                 'LastRep': 'representation'}
 
@@ -68,6 +72,8 @@ UNTRAINED = {f'{DP}-Last': lambda data: data[LAST_STEP], **BASELINES}
 METHOD_CONTENTS = {
     DP: f'Final_Answer_Prob, Evidence_Gain_Prob at each step 0-{NUMBER_OF_EVIDENCE - 1}, {OF_SAMPLE}',
     f'{DP}+{MERGED_NAME}': f"the features of {DP} and Representation_Score, the chance of being right read from the {MERGED_COLUMN.replace('_', ' ')}",
+    f'{DP}-NoStep0': f'the features of {DP} without step 0: no Final_Answer_Prob_0, Evidence_Gain_Prob_0, Evidence_Gain_Prob_1',
+    f'{DP}-NoStep0+{MERGED_NAME}': f'the features of {DP}-NoStep0 and Representation_Score',
     'Logit_Feat': f'loss, sequence probability, length normalized probability, entropy, mean entropy, {OF_SAMPLE}',
     'LastRep': f'mean last layer hidden state of the completion, {OF_SAMPLE}',
     f'{DP}-Last': f'untrained: Final_Answer_Prob at the last step {NUMBER_OF_EVIDENCE - 1}',

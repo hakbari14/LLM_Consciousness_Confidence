@@ -6,6 +6,8 @@ trained methods: logistic regression, trained on every group but the one held ou
 methods:
     DP-Response               Final_Answer_Prob, Evidence_Gain_Prob at each step 0-4, of the response
     DP-Response+CompletionRep the features of DP-Response and Representation_Score, the chance of being right read from the representation
+    DP-Response-NoStep0       the features of DP-Response without step 0: no Final_Answer_Prob_0, Evidence_Gain_Prob_0, Evidence_Gain_Prob_1
+    DP-Response-NoStep0+CompletionRepthe features of DP-Response-NoStep0 and Representation_Score
     Logit_Feat                loss, sequence probability, length normalized probability, entropy, mean entropy, of the response
     LastRep                   mean last layer hidden state of the completion, of the response
     DP-Response-Last          untrained: Final_Answer_Prob at the last step 4
@@ -43,52 +45,58 @@ ECE : 0.0499
 MAIN AVERAGE of every method, over these 4 held out groups: mathematics, multiple choice knowledge, gpqa, truthfulqa
 trained methods shown unscaled with no class weight, the setting the paper reports
 
-  target                    method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
-response               DP-Response       False         none    0.586       0.007 0.270   0.006
-response DP-Response+CompletionRep       False         none    0.615       0.007 0.215   0.006
-response                Logit_Feat       False         none    0.610       0.007 0.060   0.004
-response                   LastRep       False         none    0.587       0.008 0.221   0.006
-response          DP-Response-Last           -            -    0.613       0.006 0.407   0.007
-response                     SC-10           -            -    0.761       0.008 0.133   0.009
-response                 SC-Budget           -            -    0.782       0.008 0.096   0.006
-response                  Sum-Loss           -            -    0.597       0.006 0.346   0.007
-response                 Mean-Loss           -            -    0.585       0.007 0.087   0.011
-response                   Sum-Ent           -            -    0.601       0.006 0.347   0.007
-response                  Mean-Ent           -            -    0.591       0.007 0.111   0.012
-response                 Mean-Prob           -            -    0.591       0.007 0.219   0.006
+  target                            method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
+response                       DP-Response       False         none    0.586       0.007 0.270   0.006
+response         DP-Response+CompletionRep       False         none    0.615       0.007 0.215   0.006
+response               DP-Response-NoStep0       False         none    0.587       0.007 0.263   0.006
+response DP-Response-NoStep0+CompletionRep       False         none    0.611       0.007 0.206   0.006
+response                        Logit_Feat       False         none    0.610       0.007 0.060   0.004
+response                           LastRep       False         none    0.587       0.008 0.221   0.006
+response                  DP-Response-Last           -            -    0.613       0.006 0.407   0.007
+response                             SC-10           -            -    0.761       0.008 0.133   0.009
+response                         SC-Budget           -            -    0.782       0.008 0.096   0.006
+response                          Sum-Loss           -            -    0.597       0.006 0.346   0.007
+response                         Mean-Loss           -            -    0.585       0.007 0.087   0.011
+response                           Sum-Ent           -            -    0.601       0.006 0.347   0.007
+response                          Mean-Ent           -            -    0.591       0.007 0.111   0.012
+response                         Mean-Prob           -            -    0.591       0.007 0.219   0.006
 
 
 roc_auc of every method, per held out group:
 
-held_out                   mathematics  multiple choice knowledge  gpqa  truthfulqa
-method                                                                             
-DP-Response                      0.679                      0.556 0.537       0.573
-DP-Response+CompletionRep        0.710                      0.616 0.554       0.579
-Logit_Feat                       0.619                      0.685 0.595       0.542
-LastRep                          0.659                      0.615 0.540       0.533
-DP-Response-Last                 0.703                      0.606 0.548       0.594
-SC-10                            0.940                      0.771 0.667       0.664
-SC-Budget                        0.958                      0.801 0.667       0.701
-Sum-Loss                         0.607                      0.652 0.569       0.562
-Mean-Loss                        0.601                      0.650 0.567       0.521
-Sum-Ent                          0.612                      0.658 0.571       0.562
-Mean-Ent                         0.618                      0.659 0.570       0.517
-Mean-Prob                        0.610                      0.650 0.567       0.536
+held_out                           mathematics  multiple choice knowledge  gpqa  truthfulqa
+method                                                                                     
+DP-Response                              0.679                      0.556 0.537       0.573
+DP-Response+CompletionRep                0.710                      0.616 0.554       0.579
+DP-Response-NoStep0                      0.689                      0.563 0.536       0.560
+DP-Response-NoStep0+CompletionRep        0.712                      0.617 0.551       0.563
+Logit_Feat                               0.619                      0.685 0.595       0.542
+LastRep                                  0.659                      0.615 0.540       0.533
+DP-Response-Last                         0.703                      0.606 0.548       0.594
+SC-10                                    0.940                      0.771 0.667       0.664
+SC-Budget                                0.958                      0.801 0.667       0.701
+Sum-Loss                                 0.607                      0.652 0.569       0.562
+Mean-Loss                                0.601                      0.650 0.567       0.521
+Sum-Ent                                  0.612                      0.658 0.571       0.562
+Mean-Ent                                 0.618                      0.659 0.570       0.517
+Mean-Prob                                0.610                      0.650 0.567       0.536
 
 
 ece of every method, per held out group:
 
-held_out                   mathematics  multiple choice knowledge  gpqa  truthfulqa
-method                                                                             
-DP-Response                      0.439                      0.188 0.167       0.285
-DP-Response+CompletionRep        0.385                      0.173 0.068       0.233
-Logit_Feat                       0.085                      0.019 0.092       0.044
-LastRep                          0.130                      0.257 0.254       0.243
-DP-Response-Last                 0.177                      0.444 0.484       0.523
-SC-10                            0.082                      0.118 0.112       0.221
-SC-Budget                        0.060                      0.075 0.097       0.150
-Sum-Loss                         0.183                      0.402 0.299       0.500
-Mean-Loss                        0.080                      0.059 0.141       0.067
-Sum-Ent                          0.184                      0.398 0.301       0.507
-Mean-Ent                         0.073                      0.096 0.183       0.091
-Mean-Prob                        0.085                      0.223 0.327       0.241
+held_out                           mathematics  multiple choice knowledge  gpqa  truthfulqa
+method                                                                                     
+DP-Response                              0.439                      0.188 0.167       0.285
+DP-Response+CompletionRep                0.385                      0.173 0.068       0.233
+DP-Response-NoStep0                      0.409                      0.188 0.173       0.281
+DP-Response-NoStep0+CompletionRep        0.357                      0.173 0.070       0.226
+Logit_Feat                               0.085                      0.019 0.092       0.044
+LastRep                                  0.130                      0.257 0.254       0.243
+DP-Response-Last                         0.177                      0.444 0.484       0.523
+SC-10                                    0.082                      0.118 0.112       0.221
+SC-Budget                                0.060                      0.075 0.097       0.150
+Sum-Loss                                 0.183                      0.402 0.299       0.500
+Mean-Loss                                0.080                      0.059 0.141       0.067
+Sum-Ent                                  0.184                      0.398 0.301       0.507
+Mean-Ent                                 0.073                      0.096 0.183       0.091
+Mean-Prob                                0.085                      0.223 0.327       0.241
