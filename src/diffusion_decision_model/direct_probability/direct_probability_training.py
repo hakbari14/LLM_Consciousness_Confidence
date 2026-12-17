@@ -34,12 +34,14 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import LeaveOneGroupOut, cross_val_predict
 from src.diffusion_decision_model.distributional.distributional_training import (
-    LOG_DIRECTORY, MODEL, RUN_NUMBER, BENCHMARKS, HELD_OUT_GROUPS, MAX_ITER, SWITCHES, SAMPLES_PER_QUESTION, KEY,
+    LOG_DIRECTORY, MODEL, BENCHMARKS, HELD_OUT_GROUPS, MAX_ITER, SWITCHES, SAMPLES_PER_QUESTION, KEY,
     LOGIT_COLUMNS, UNTRAINED as BASELINES, METHOD_CONTENTS as BASELINE_CONTENTS,
     budget_answers, feature_matrix, fit_and_predict, measure, write_reports)
 
 
-# From the command line: the number of evidence steps (the run has 5, 15 and 25), and the level.
+# Run 1 read the last answer of a continuation instead of the first one, so its probabilities are wrong.
+RUN_NUMBER = 2
+# From the command line: the number of evidence steps (run 2 has 5), and the level.
 NUMBER_OF_EVIDENCE = int(sys.argv[1]) if len(sys.argv) > 1 else 5
 UNIT = sys.argv[2] if len(sys.argv) > 2 else 'answer'
 OUT_DIRECTORY = f'src/diffusion_decision_model/direct_probability/results/{MODEL}/nv_{NUMBER_OF_EVIDENCE}/{UNIT}_level'
