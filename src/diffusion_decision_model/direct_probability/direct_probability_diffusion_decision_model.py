@@ -39,9 +39,10 @@ class direct_probability_diffusion_decision_model(ABC):
     # reads "[INST]" as plain characters) and no second start token is to be put in front.
     TOKENIZATION = {'add_special_tokens': False}
 
-    def __init__(self, modelname: str, number_of_evidence: int) -> None:
+    def __init__(self, modelname: str, number_of_evidence: int, normalization_temperature: int = 1.0) -> None:
         self.modelname = modelname
         self.number_of_evidence = number_of_evidence
+        self.normalization_temperature = normalization_temperature
 
         if self.modelname is None:
             raise Exception('modelname is required')
@@ -179,7 +180,7 @@ class direct_probability_diffusion_decision_model(ABC):
                             
                             log_detail.final_answer_log_entity = final_answer_log
                             final_answer_log.add_self_consistency_list(log_detail)
-                            log_detail.create_evidence_map(self.tokenizer, response, prompt, list(output.prompt_token_ids), self.final_answer_instruction, self.number_of_evidence)
+                            log_detail.create_evidence_map(self.tokenizer, response, list(output.prompt_token_ids), self.final_answer_instruction, compared_final_answer, self.number_of_evidence)
                             
                         except Exception as e:
                             logging.exception("An exception occurred")                        
@@ -210,54 +211,56 @@ class direct_probability_diffusion_decision_model(ABC):
                     for _, evidence in log_detail.evidence_map.items():
                         evidence_list.append(evidence)
     
-        batch_size = 128
-        sampling_params = SamplingParams(
-                max_tokens=32, # room for a long answer such as a formula; the text after the answer is not used
-                temperature=1.0, 
-                n = 1, 
-                top_p= 0.9, 
-                top_k=50, 
-                logprobs=1
-            )
-        
+        self.model.eval()
+        if device is None:
+            device = next(self.model.parameters()).device
+
+        pad_token_id = self.model.config.pad_token_id
+        if pad_token_id is None:
+            pad_token_id = self.model.config.eos_token_id
+        if pad_token_id is None:
+            pad_token_id = 0
+
+        batch_size = 16
         for i in tqdm(range(0, len(evidence_list), batch_size), desc="Processing Batches", unit="step"):
             batch: list[direct_probability_ddm_evidence_log_entity] = evidence_list[i : i + batch_size]        
 
             try:
-                token_prompt_list = [{'prompt_token_ids': evidence.partial_prompt_tokens + evidence.instruction_tokens} for evidence in batch]
-                outputs = self.model.generate(token_prompt_list, sampling_params, use_tqdm=False)
-                for j, output in enumerate(outputs):
-                    if output.outputs is None: continue
-                    evidence = batch[j]
-                    log = evidence.log_detail.final_answer_log_entity.log_entity
-                                        
-                    response = output.outputs[0]
-                    # Only the first answer counts: the model may go on after it and solve the problem again.
-                    # Stopped by the token limit is fine as long as the answer itself was finished.
-                    end_index = my_utils.get_final_answer_end_index(self.tokenizer, response.token_ids)
-                    if end_index is None: continue
+                evidence_batch_list = list(batch)
+                batch_token_ids = [evidence.to_text_token_list() for evidence in batch]
+                batch_num_last_tokens = [len(evidence.final_answer_tokens) for evidence in batch]
+                max_length = max(len(ids) for ids in batch_token_ids)
 
-                    evidence.completion = response.text
-                    question_length = len(self.tokenizer(log.prompt, **self.TOKENIZATION)['input_ids'])
-                    evidence.reasoning = self.tokenizer.decode(evidence.partial_prompt_tokens[question_length:] + evidence.instruction_tokens + list(response.token_ids[:end_index]), skip_special_tokens=True) + '}'
-                    try:
-                        final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(log.prompt, evidence.reasoning, evidence.log_detail.compared_final_answer)
-                        
-                        if final_answer is None or compared_final_answer is None: continue
-                        
-                        evidence.final_answer_context = self.tokenizer.decode(response.token_ids[:end_index], skip_special_tokens=False)
-                        
-                        if accuracy:
-                            evidence.final_answer_prob = my_utils.get_avg_prob_from_vllm_output(response, 0, end_index)
-                        else:
-                            evidence.final_answer_prob = 0.0
+                input_ids = torch.full((len(batch_token_ids), max_length), pad_token_id, dtype=torch.long, device=device)
+                attention_mask = torch.zeros((len(batch_token_ids), max_length), dtype=torch.long, device=device)
 
-                    except Exception as e:
-                        log_detail.accuracy = False
-                        evidence.final_answer_prob = 0.0
-                        logging.exception("An exception occurred")                        
-                        print(f"[WARN]: generate_self_consistency {e}")
-                        traceback.print_exc()                        
+                for i, token_ids in enumerate(batch_token_ids):
+                    length = len(token_ids)
+                    if length == 0:
+                        continue
+
+                    input_ids[i, :length] = torch.tensor(token_ids, dtype=torch.long, device=device)
+                    attention_mask[i, :length] = 1
+
+                with torch.inference_mode():
+                    outputs = self.model(input_ids = input_ids, attention_mask = attention_mask)
+                    logits = outputs.logits
+                    shift_logits = logits[:, :-1, :].float()
+                    shift_labels = input_ids[:, 1:]
+                    token_losses = F.cross_entropy(shift_logits.transpose(1, 2), shift_labels, reduction="none")
+
+                    for i, (evidence, token_ids, num_last_tokens) in enumerate(zip(evidence_batch_list, batch_token_ids, batch_num_last_tokens)):
+                        length = len(token_ids)
+                        if length < 2 or num_last_tokens <= 0:
+                            continue
+
+                        num_tokens = min(num_last_tokens, length - 1)
+                        token_start = length - num_tokens - 1
+                        token_end = length - 1
+
+                        selected_losses = token_losses[i, token_start:token_end]
+                        evidence.final_answer_loss = selected_losses.sum().item()
+                        evidence.token_count = num_tokens
 
             except Exception as e:
                 logging.exception("An exception occurred")                        
@@ -271,7 +274,12 @@ class direct_probability_diffusion_decision_model(ABC):
                     for i in range(1, len(evidence_list)):
                         current = evidence_list[i]
                         previous = evidence_list[i - 1]
-                        current.evidence_gain_prob = current.final_answer_prob - previous.final_answer_prob
+                        current.evidence_gain_loss = previous.final_answer_loss - current.final_answer_loss
+
+                    log_detail.min_max_normalize_final_answer_loss()
+                    log_detail.min_max_normalize_evidence_gain_loss()
+                    log_detail.temperature_normalize_final_answer_loss(temperature = self.normalization_temperature)
+                    log_detail.temperature_normalize_evidence_gain_loss(temperature = self.normalization_temperature)
 
             self.calculate_self_consistency_majority_vote_log(log)
 
