@@ -39,7 +39,7 @@ class direct_probability_diffusion_decision_model(ABC):
     # reads "[INST]" as plain characters) and no second start token is to be put in front.
     TOKENIZATION = {'add_special_tokens': False}
 
-    def __init__(self, modelname: str, number_of_evidence: int, batch_size: int = 128, normalization_temperature: int = 1.0) -> None:
+    def __init__(self, modelname: str, number_of_evidence: int, batch_size: int = 16, normalization_temperature: int = 1.0) -> None:
         self.modelname = modelname
         self.number_of_evidence = number_of_evidence
         self.batch_size = batch_size
@@ -191,6 +191,7 @@ class direct_probability_diffusion_decision_model(ABC):
         self.load_model()
 
         print(f"{'*' * 100}  Generate Self Consistency {'*' * 100}")
+        print(f"{'*' * 100}  Batch Size = {self.batch_size} {'*' * 100}")
         evidence_list: list[direct_probability_ddm_evidence_log_entity] = []
 
         for log in log_list:
