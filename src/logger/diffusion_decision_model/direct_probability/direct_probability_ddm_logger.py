@@ -132,11 +132,12 @@ class direct_probability_ddm_logger(logger):
                         log_evidence.evidence_number = b_row["Evidence_Number"]
                         log_evidence.log_detail = log_detail
 
-                        log_evidence.final_answer_prob = b_row["Final_Answer_Prob"]
-                        log_evidence.evidence_gain_prob = b_row["Evidence_Gain_Prob"]
-                        log_evidence.final_answer_context = b_row["Final_Answer_Context"]
-                        log_evidence.completion = b_row["Completion"]
-                        log_evidence.reasoning = b_row["Reasoning"]
+                        log_evidence.final_answer_loss = b_row["Final_Answer_Loss"]
+                        log_evidence.final_answer_loss_temperature_normalized = b_row["Final_Answer_Loss_Temperature_Normalized"]
+                        log_evidence.evidence_gain_loss = b_row["Evidence_Gain_Loss"]
+                        log_evidence.evidence_gain_loss_temperature_normalized = b_row["Evidence_Gain_Loss_Temperature_Normalized"]
+                        log_evidence.token_count = b_row["Token_Count"]
+                        log_evidence.text = b_row["Text"]
                     
             
             log_list.append(log)
@@ -227,11 +228,12 @@ class direct_probability_ddm_logger(logger):
                             'Final_Answer': final_answer_log.final_answer,
                             'Log_Detail_ID': log_detail.ID,
                             'Evidence_Number': evidence_log.evidence_number,
-                            'Final_Answer_Prob': evidence_log.final_answer_prob,
-                            'Evidence_Gain_Prob': evidence_log.evidence_gain_prob,
-                            'Final_Answer_Context': evidence_log.final_answer_context,
-                            'Completion': evidence_log.completion,
-                            'Reasoning': evidence_log.reasoning,
+                            'Final_Answer_Loss': evidence_log.final_answer_loss,
+                            'Final_Answer_Loss_Temperature_Normalized': evidence_log.final_answer_loss_temperature_normalized,
+                            'Evidence_Gain_Loss': evidence_log.evidence_gain_loss,
+                            'Evidence_Gain_Loss_Temperature_Normalized': evidence_log.evidence_gain_loss_temperature_normalized,
+                            'Token_Count': evidence_log.token_count,
+                            'Text': evidence_log.text,
                             }
                         list.append(b)
         return list
@@ -244,11 +246,12 @@ class direct_probability_ddm_logger(logger):
                 'Final_Answer',
                 'Log_Detail_ID',
                 'Evidence_Number',
-                'Final_Answer_Prob',
-                'Evidence_Gain_Prob',
-                'Final_Answer_Context',
-                'Completion',
-                'Reasoning',
+                'Final_Answer_Loss',
+                'Final_Answer_Loss_Temperature_Normalized',
+                'Evidence_Gain_Loss',
+                'Evidence_Gain_Loss_Temperature_Normalized',
+                'Token_Count',
+                'Text',
                 ]
 
     def convert_samples_buffer(self):

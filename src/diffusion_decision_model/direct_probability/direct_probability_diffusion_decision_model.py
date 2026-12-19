@@ -39,9 +39,10 @@ class direct_probability_diffusion_decision_model(ABC):
     # reads "[INST]" as plain characters) and no second start token is to be put in front.
     TOKENIZATION = {'add_special_tokens': False}
 
-    def __init__(self, modelname: str, number_of_evidence: int, normalization_temperature: int = 1.0) -> None:
+    def __init__(self, modelname: str, number_of_evidence: int, batch_size: int = 128, normalization_temperature: int = 1.0) -> None:
         self.modelname = modelname
         self.number_of_evidence = number_of_evidence
+        self.batch_size = batch_size
         self.normalization_temperature = normalization_temperature
 
         if self.modelname is None:
@@ -54,57 +55,41 @@ class direct_probability_diffusion_decision_model(ABC):
         self.final_answer_instruction = self.get_dataset().get_final_answer_instruction()
         
 
-    def run(self, from_run_number: int , to_run_number: int) -> None:
-        self.model = LLM(model=self.modelname, tensor_parallel_size=1, trust_remote_code=True, tokenizer_mode='hf')
-        self.tokenizer = AutoTokenizer.from_pretrained(self.modelname)
+    def run(self, run_number: int) -> None:
+        print(f"{'*' * 100}  {self.modelname}  {'*' * 100}")
+        print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
         
-        print(f"{'*' * 100}  {self.modelname}  {'*' * 100}")
-        for run_number in range(from_run_number,to_run_number):
-            print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
-            
-            number_of_samples: int = 10
-            log_list: list[direct_probability_ddm_log_entity] = self.generate_response(number_of_samples = number_of_samples)
-            log_list = self.generate_self_consistency(log_list)
-            
-            logger = self.create_logger(run_number)
-            logger.add_to_buffer_list(log_list)
-            logger.write_to_log_file()
-            
-            print(f"{'*' * 210}")
-            
-        self.released_gpu_memory()
+        number_of_samples: int = 10
+        log_list: list[direct_probability_ddm_log_entity] = self.generate_response(number_of_samples = number_of_samples)
+        log_list = self.generate_self_consistency(log_list)
+        
+        logger = self.create_logger(run_number)
+        logger.add_to_buffer_list(log_list)
+        logger.write_to_log_file()
+        
+        print(f"{'*' * 210}")
+        
 
-    def baseline_features_extractor(self, from_run_number: int , to_run_number: int) -> None:
-        bnb_config = BitsAndBytesConfig(
-        load_in_4bit = True,
-        bnb_4bit_quant_type = "nf4",
-        bnb_4bit_compute_dtype = getattr(torch, "bfloat16"),
-        bnb_4bit_use_double_quant = False,
-        )
-        self.model = AutoModelForCausalLM.from_pretrained(self.modelname, quantization_config = bnb_config)
-        self.model.config.use_cache = False
-        self.model.config.pretraining_tp = 1        
-        self.tokenizer = AutoTokenizer.from_pretrained(self.modelname)
-
+    def baseline_features_extractor(self, run_number: int) -> None:
         print(f"{'*' * 100}  {self.modelname}  {'*' * 100}")
-        for run_number in range(from_run_number,to_run_number):
-            print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
-            logger = self.create_logger(run_number)
-            
-            df = pd.read_csv(logger.get_samples_log_file_name())
-            df = self.calculate_baseline_features(df)
-            df.to_csv(logger.get_samples_log_file_name(), index=False)            
-            
-            df = pd.read_csv(logger.get_log_file_name())
-            df = self.calculate_prompt_embedding(df)
-            df.to_csv(logger.get_log_file_name(), index=False)            
-            
-            print(f"{'*' * 210}")
-            
+        print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
+        self.load_model()
+        logger = self.create_logger(run_number)
+        
+        df = pd.read_csv(logger.get_samples_log_file_name())
+        df = self.calculate_baseline_features(df)
+        df.to_csv(logger.get_samples_log_file_name(), index=False)            
+        
+        df = pd.read_csv(logger.get_log_file_name())
+        df = self.calculate_prompt_embedding(df)
+        df.to_csv(logger.get_log_file_name(), index=False)            
+        
+        print(f"{'*' * 210}")
         self.released_gpu_memory()
 
     @torch.inference_mode()
     def generate_response(self, number_of_samples: int, batch_size: int = 128) -> list[direct_probability_ddm_log_entity]: 
+        self.load_vllm_model()        
         print(f"{'*' * 100}  Generate Response {'*' * 100}")
         _, test_dataset = self.get_dataset().preprocess_dataset()
 
@@ -180,7 +165,7 @@ class direct_probability_diffusion_decision_model(ABC):
                             
                             log_detail.final_answer_log_entity = final_answer_log
                             final_answer_log.add_self_consistency_list(log_detail)
-                            log_detail.create_evidence_map(self.tokenizer, response, list(output.prompt_token_ids), self.final_answer_instruction, compared_final_answer, self.number_of_evidence)
+                            log_detail.create_evidence_map(self.tokenizer, response, list(output.prompt_token_ids), self.final_answer_instruction, str(compared_final_answer), self.number_of_evidence)
                             
                         except Exception as e:
                             logging.exception("An exception occurred")                        
@@ -197,92 +182,121 @@ class direct_probability_diffusion_decision_model(ABC):
                 print(f"[WARN]: {e}")
                 traceback.print_exc()                        
         
+        self.released_gpu_memory()        
         self.print_generate_response(log_list)
         return log_list
 
     @torch.inference_mode()
-    def generate_self_consistency(self, log_list: list[direct_probability_ddm_log_entity]) -> list[direct_probability_ddm_log_entity]: 
-        print(f"{'*' * 100}  Generate Self Consistency {'*' * 100}")
-        
-        evidence_list: list[direct_probability_ddm_evidence_log_entity] = []
-        for log in log_list: 
-            for final_answer_log in log.final_answer_list: 
-                for log_detail in final_answer_log.self_consistency_list:
-                    for _, evidence in log_detail.evidence_map.items():
-                        evidence_list.append(evidence)
-    
-        self.model.eval()
-        if device is None:
-            device = next(self.model.parameters()).device
+    def generate_self_consistency(self, log_list: list[direct_probability_ddm_log_entity]) -> list[direct_probability_ddm_log_entity]:
+        self.load_model()
 
+        print(f"{'*' * 100}  Generate Self Consistency {'*' * 100}")
+        evidence_list: list[direct_probability_ddm_evidence_log_entity] = []
+
+        for log in log_list:
+            for final_answer_log in log.final_answer_list:
+                for log_detail in final_answer_log.self_consistency_list:
+                    evidence_list.extend(log_detail.evidence_map.values())
+
+        self.model.eval()
+
+        device = self.model.get_input_embeddings().weight.device
         pad_token_id = self.model.config.pad_token_id
         if pad_token_id is None:
             pad_token_id = self.model.config.eos_token_id
+        if isinstance(pad_token_id, (list, tuple)):
+            pad_token_id = pad_token_id[0]
         if pad_token_id is None:
             pad_token_id = 0
 
-        batch_size = 16
-        for i in tqdm(range(0, len(evidence_list), batch_size), desc="Processing Batches", unit="step"):
-            batch: list[direct_probability_ddm_evidence_log_entity] = evidence_list[i : i + batch_size]        
+        for batch_start in tqdm(range(0, len(evidence_list), self.batch_size), desc="Processing Batches", unit="step"):
+            batch = evidence_list[batch_start:batch_start + self.batch_size]
 
             try:
-                evidence_batch_list = list(batch)
                 batch_token_ids = [evidence.to_text_token_list() for evidence in batch]
                 batch_num_last_tokens = [len(evidence.final_answer_tokens) for evidence in batch]
                 max_length = max(len(ids) for ids in batch_token_ids)
+                if max_length < 2:
+                    continue
 
-                input_ids = torch.full((len(batch_token_ids), max_length), pad_token_id, dtype=torch.long, device=device)
-                attention_mask = torch.zeros((len(batch_token_ids), max_length), dtype=torch.long, device=device)
-
-                for i, token_ids in enumerate(batch_token_ids):
+                input_ids = torch.full((len(batch), max_length),pad_token_id, dtype=torch.long, device=device)
+                attention_mask = torch.zeros((len(batch), max_length), dtype=torch.long, device=device)
+                for index, token_ids in enumerate(batch_token_ids):
                     length = len(token_ids)
                     if length == 0:
                         continue
 
-                    input_ids[i, :length] = torch.tensor(token_ids, dtype=torch.long, device=device)
-                    attention_mask[i, :length] = 1
+                    input_ids[index, :length] = torch.tensor(token_ids, dtype=torch.long, device=device)
+                    attention_mask[index, :length] = 1
 
-                with torch.inference_mode():
-                    outputs = self.model(input_ids = input_ids, attention_mask = attention_mask)
-                    logits = outputs.logits
-                    shift_logits = logits[:, :-1, :].float()
-                    shift_labels = input_ids[:, 1:]
-                    token_losses = F.cross_entropy(shift_logits.transpose(1, 2), shift_labels, reduction="none")
+                # Run only the Transformer backbone
+                outputs = self.model.model(input_ids=input_ids, attention_mask=attention_mask, use_cache=False, output_hidden_states=False, output_attentions=False, return_dict=True)
+                hidden_states = outputs.last_hidden_state
+                del outputs
 
-                    for i, (evidence, token_ids, num_last_tokens) in enumerate(zip(evidence_batch_list, batch_token_ids, batch_num_last_tokens)):
-                        length = len(token_ids)
-                        if length < 2 or num_last_tokens <= 0:
-                            continue
+                # Calculate logits only for final answer tokens
+                for index, (evidence, token_ids, num_last_tokens) in enumerate(zip(batch, batch_token_ids, batch_num_last_tokens)):
+                    length = len(token_ids)
 
-                        num_tokens = min(num_last_tokens, length - 1)
-                        token_start = length - num_tokens - 1
-                        token_end = length - 1
+                    if not 0 < num_last_tokens < length:
+                        evidence.final_answer_loss = None
+                        evidence.token_count = 0
+                        continue
 
-                        selected_losses = token_losses[i, token_start:token_end]
-                        evidence.final_answer_loss = selected_losses.sum().item()
-                        evidence.token_count = num_tokens
+                    num_tokens = num_last_tokens
+                    token_start = length - num_tokens - 1
+                    token_end = length - 1
+
+                    # Select hidden states before LM Head
+                    selected_hidden_states = hidden_states[index, token_start:token_end]
+                    # Select target token IDs
+                    selected_labels = input_ids[index, token_start + 1:token_end + 1]
+
+                    # Generate logits only for selected tokens
+                    selected_logits = self.model.lm_head(selected_hidden_states)
+                    selected_labels = selected_labels.to(selected_logits.device)
+
+                    # Calculate total NLL
+                    loss = F.cross_entropy(selected_logits.float(), selected_labels, reduction="sum")
+
+                    evidence.final_answer_loss = loss.item()
+                    evidence.token_count = num_tokens
+
+                    del selected_hidden_states
+                    del selected_logits
+                    del selected_labels
+                    del loss
+
+                del hidden_states
+                del input_ids
+                del attention_mask
 
             except Exception as e:
-                logging.exception("An exception occurred")                        
+                logging.exception("An exception occurred")
                 print(f"[WARN]: generate_self_consistency {e}")
-                traceback.print_exc()                        
+                for evidence in batch:
+                    evidence.final_answer_loss = None
+                    evidence.token_count = 0
 
         for log in log_list: 
             for log_final_answer in log.final_answer_list:
                 for log_detail in log_final_answer.self_consistency_list:
-                    evidence_list = list(log_detail.evidence_map.values())                    
+                    evidence_list = sorted(log_detail.evidence_map.values(), key=lambda x: x.evidence_number)                    
+                    e_0 = evidence_list[0]
+                    e_0.evidence_gain_loss = e_0.final_answer_loss
                     for i in range(1, len(evidence_list)):
                         current = evidence_list[i]
                         previous = evidence_list[i - 1]
                         current.evidence_gain_loss = previous.final_answer_loss - current.final_answer_loss
 
-                    log_detail.min_max_normalize_final_answer_loss()
-                    log_detail.min_max_normalize_evidence_gain_loss()
                     log_detail.temperature_normalize_final_answer_loss(temperature = self.normalization_temperature)
                     log_detail.temperature_normalize_evidence_gain_loss(temperature = self.normalization_temperature)
+                    for e in evidence_list:
+                        e.validate()
 
             self.calculate_self_consistency_majority_vote_log(log)
 
+        self.released_gpu_memory()
         return log_list
 
     def calculate_baseline_features(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -458,6 +472,23 @@ class direct_probability_diffusion_decision_model(ABC):
         print(f"Final Answer Count: {final_answer_count}")
         print(f"Correct Count: {correct_count}")
         print(f"Accuracy: {accuracy:.2%}")
+        
+    def load_vllm_model(self) -> None:
+        self.model = LLM(model=self.modelname, tensor_parallel_size=1, trust_remote_code=True, tokenizer_mode='hf')
+        self.tokenizer = AutoTokenizer.from_pretrained(self.modelname)
+        
+       
+    def load_model(self) -> None:
+        bnb_config = BitsAndBytesConfig(
+        load_in_4bit = True,
+        bnb_4bit_quant_type = "nf4",
+        bnb_4bit_compute_dtype = getattr(torch, "bfloat16"),
+        bnb_4bit_use_double_quant = False,
+        )
+        self.model = AutoModelForCausalLM.from_pretrained(self.modelname, quantization_config = bnb_config)
+        self.model.config.use_cache = False
+        self.model.config.pretraining_tp = 1        
+        self.tokenizer = AutoTokenizer.from_pretrained(self.modelname)
         
     def released_gpu_memory(self) -> None:
         del self.model

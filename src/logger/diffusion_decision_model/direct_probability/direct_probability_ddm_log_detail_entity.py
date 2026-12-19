@@ -48,7 +48,7 @@ class direct_probability_ddm_log_detail_entity:
         
         for _, evidence in self.evidence_map.items():
             evidence: direct_probability_ddm_evidence_log_entity
-            evidence.validate()
+            evidence.validate_partial()
 
 
     def create_evidence_map(self, tokenizer, response, prompt_token_ids: list[int], final_answer_instruction: str, final_answer: str, number_of_evidence: int) -> None: 
@@ -58,7 +58,7 @@ class direct_probability_ddm_log_detail_entity:
         remainder = token_count % number_of_evidence
         
         intruction_tokens = tokenizer.encode(final_answer_instruction, add_special_tokens=False)        
-        final_answer_tokens = tokenizer.encode(final_answer, add_special_tokens=False)        
+        final_answer_tokens = tokenizer.encode(final_answer + '}', add_special_tokens=False)        
         e_0 = direct_probability_ddm_evidence_log_entity()
         e_0.evidence_number = 0
         e_0.log_detail = self
@@ -84,35 +84,11 @@ class direct_probability_ddm_log_detail_entity:
             
             start += group_size
 
-    def min_max_normalize_final_answer_loss(self) -> None:
-        values_loss = np.asarray([evidence.final_answer_loss for evidence in self.evidence_map.values()], dtype=np.float64)
-        min_value = values_loss.min()
-        max_value = values_loss.max()
-
-        for evidence in self.evidence_map.values():
-            if max_value == min_value:
-                evidence.final_answer_loss_min_max_normalized = 0.0
-            else:
-                evidence.final_answer_loss_min_max_normalized = (values_loss - min_value) / (max_value - min_value)
-                
-          
-    def min_max_normalize_evidence_gain_loss(self) -> None:
-        values_loss = np.asarray([evidence.evidence_gain_loss for evidence in self.evidence_map.values()], dtype=np.float64)
-        min_value = values_loss.min()
-        max_value = values_loss.max()
-
-        for evidence in self.evidence_map.values():
-            if max_value == min_value:
-                evidence.evidence_gain_loss_min_max_normalized = 0.0
-            else:
-                evidence.evidence_gain_loss_min_max_normalized = (values_loss - min_value) / (max_value - min_value)
-                
-
     def temperature_normalize_final_answer_loss(self, temperature: float = 1.0) -> None:
         if temperature <= 0:
             raise ValueError("Temperature must be positive.")
 
-        evidence_list = list(self.evidence_map.values())
+        evidence_list = sorted(self.evidence_map.values(), key=lambda x: x.evidence_number)
         values_loss = np.asarray(
             [evidence.final_answer_loss for evidence in evidence_list],
             dtype=np.float64
@@ -130,7 +106,7 @@ class direct_probability_ddm_log_detail_entity:
         if temperature <= 0:
             raise ValueError("Temperature must be positive.")
 
-        evidence_list = list(self.evidence_map.values())
+        evidence_list = sorted(self.evidence_map.values(), key=lambda x: x.evidence_number)
         values_loss = np.asarray(
             [evidence.evidence_gain_loss for evidence in evidence_list],
             dtype=np.float64

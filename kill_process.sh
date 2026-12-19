@@ -1,8 +1,8 @@
 #!/bin/bash
 
-echo "Stopping vLLM and settings processes..."
+echo "Stopping vLLM and grpo_trainer processes..."
 
-for pid in $(pgrep -f 'vllm|settings')
+for pid in $(pgrep -f 'vllm|grpo_trainer')
 do
     echo "Killing PID $pid"
     kill -9 "$pid" 2>/dev/null
