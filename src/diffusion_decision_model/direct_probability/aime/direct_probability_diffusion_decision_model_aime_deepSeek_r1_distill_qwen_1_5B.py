@@ -6,7 +6,7 @@ from src.logger.diffusion_decision_model.direct_probability.direct_probability_d
 class direct_probability_diffusion_decision_model_aime_deepSeek_r1_distill_qwen_1_5B(direct_probability_diffusion_decision_model): 
 
     def __init__(self, modelname, number_of_evidence: int) -> None:
-        super().__init__(modelname, number_of_evidence)
+        super().__init__(modelname, number_of_evidence, batch_size = 64)
         
 
     def get_dataset(self) -> aime_dataset_deepSeek_r1_distill_qwen_1_5B:
