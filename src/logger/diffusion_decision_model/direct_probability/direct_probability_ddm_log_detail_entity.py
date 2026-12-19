@@ -57,8 +57,10 @@ class direct_probability_ddm_log_detail_entity:
         base = token_count // number_of_evidence
         remainder = token_count % number_of_evidence
         
-        intruction_tokens = tokenizer.encode(final_answer_instruction, add_special_tokens=False)        
-        final_answer_tokens = tokenizer.encode(final_answer + '}', add_special_tokens=False)        
+        # Fix: the model writes a brace and its neighbour as one token: "{\", "{(", "}.".  A brace on its own looked
+        # unlikely and raised the loss, so both braces and the full stop are scored together with the answer.
+        intruction_tokens = tokenizer.encode(final_answer_instruction.removesuffix('{'), add_special_tokens=False)
+        final_answer_tokens = tokenizer.encode('{' + final_answer + '}.', add_special_tokens=False)
         e_0 = direct_probability_ddm_evidence_log_entity()
         e_0.evidence_number = 0
         e_0.log_detail = self
@@ -106,12 +108,15 @@ class direct_probability_ddm_log_detail_entity:
         if temperature <= 0:
             raise ValueError("Temperature must be positive.")
 
-        evidence_list = sorted(self.evidence_map.values(), key=lambda x: x.evidence_number)
+        # Fix: step 0 has no step before it, so it has no gain and takes no share.
+        e_0, *evidence_list = sorted(self.evidence_map.values(), key=lambda x: x.evidence_number)
+        e_0.evidence_gain_loss_temperature_normalized = 0.0
         values_loss = np.asarray(
             [evidence.evidence_gain_loss for evidence in evidence_list],
             dtype=np.float64
         )
-        logits = -values_loss / temperature
+        # Fix: the sign was minus, so the step with the most information got the smallest share.
+        logits = values_loss / temperature
 
         # Numerical stability
         logits -= logits.max()

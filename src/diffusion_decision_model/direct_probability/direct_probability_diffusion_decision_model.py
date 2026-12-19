@@ -165,7 +165,7 @@ class direct_probability_diffusion_decision_model(ABC):
                             
                             log_detail.final_answer_log_entity = final_answer_log
                             final_answer_log.add_self_consistency_list(log_detail)
-                            log_detail.create_evidence_map(self.tokenizer, response, list(output.prompt_token_ids), self.final_answer_instruction, str(compared_final_answer), self.number_of_evidence)
+                            log_detail.create_evidence_map(self.tokenizer, response, list(output.prompt_token_ids), self.final_answer_instruction, my_utils.get_written_final_answer(completion, compared_final_answer), self.number_of_evidence)
                             
                         except Exception as e:
                             logging.exception("An exception occurred")                        
@@ -283,6 +283,8 @@ class direct_probability_diffusion_decision_model(ABC):
             for log_final_answer in log.final_answer_list:
                 for log_detail in log_final_answer.self_consistency_list:
                     evidence_list = sorted(log_detail.evidence_map.values(), key=lambda x: x.evidence_number)                    
+                    # Fix: a missing loss (a batch out of memory) stopped the whole run here, before it was saved.
+                    if any(e.final_answer_loss is None for e in evidence_list): continue
                     e_0 = evidence_list[0]
                     e_0.evidence_gain_loss = e_0.final_answer_loss
                     for i in range(1, len(evidence_list)):

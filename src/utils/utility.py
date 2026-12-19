@@ -8,6 +8,7 @@ import torch.nn.functional as F
 import glob
 import numpy as np
 import math
+import re
 
 class my_utils(object):
     
@@ -145,6 +146,14 @@ class my_utils(object):
             probs.append(math.exp(logprobs[token_id].logprob))
 
         return sum(probs) / len(probs) if probs else 0.0
+
+    @staticmethod
+    def get_written_final_answer(completion: str, final_answer) -> str:
+        """The answer as the model writes it: 18 and not 18.0 (GSM8K), \\dfrac and not the normalized \\frac (MATH500)."""
+        boxes = re.findall(r'\\boxed\{((?:[^{}]|\{[^{}]*\})*)\}', completion)
+        if isinstance(final_answer, str) and len(final_answer) > 1 and boxes:
+            return boxes[-1].strip()
+        return str(final_answer).removesuffix('.0')
 
     @staticmethod
     def get_final_answer_end_index(tokenizer, token_ids: list[int]) -> int | None:
