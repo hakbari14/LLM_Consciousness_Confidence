@@ -22,10 +22,10 @@ class direct_probability_diffusion_decision_model_gsm8k_deepSeek_r1_distill_qwen
         return direct_probability_ddm_logger(log_file_name = f'logs/diffusion_decision_model/direct_probability/gsm8k/{self.get_modelname_dir()}/run_{run_number}/direct_probability_diffusion_decision_model_gsm8k{self.get_number_of_evidence_dir()}.csv')
 
 
-for nv in [10]:
+for nv in [15]:
     print(f"{'*' * 100}  Number Of Evidence {nv}  {'*' * 100}")
     t = direct_probability_diffusion_decision_model_gsm8k_deepSeek_r1_distill_qwen_1_5B(modelname='deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B', number_of_evidence=nv)
-    t.run(run_number=4)
-    t.baseline_features_extractor(run_number=4)
+    t.run(run_number=5)
+    t.baseline_features_extractor(run_number=5)
     print(f"{'*' * 210}")
 
