@@ -1,4 +1,4 @@
-direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 10, run 3
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 10, run 4
 response level: one sample per response; its label is whether its answer is right
 trained methods: logistic regression, trained on every group but the one held out, fitted four ways:
     standardize False / True, class weight none / balanced
@@ -11,19 +11,19 @@ held out groups:
     truthfulqa                 truthfulqa
 
 benchmarks:
-    gsm8k         1319 questions  13144 responses   76% right
-    math500        415 questions   3112 responses   96% right
-    aime           254 questions   1436 responses   77% right
-    gpqa           197 questions   1859 responses   35% right
-    mmlu           568 questions   5495 responses   49% right
-    mmlu_pro       524 questions   4662 responses   34% right
-    truthfulqa     684 questions   6810 responses   37% right
+    gsm8k         1319 questions  13138 responses   76% right
+    math500        406 questions   3069 responses   96% right
+    aime           241 questions   1411 responses   77% right
+    gpqa           198 questions   1874 responses   34% right
+    mmlu           569 questions   5506 responses   48% right
+    mmlu_pro       526 questions   4664 responses   34% right
+    truthfulqa     684 questions   6813 responses   37% right
 
 self consistency confidence (SC-10), every benchmark pooled, nothing held out
 -----------------------------------------------------------------------------------------------------------------------------------
-Accuracy : 0.5892
-ROC : 0.8650
-ECE : 0.0509
+Accuracy : 0.5874
+ROC : 0.8671
+ECE : 0.0526
 -----------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -34,18 +34,18 @@ held out as a domain: mathematics
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-gsm8k,math500,aime  response DP-Response-NoStep0         False      none   ok  18826 17692     3616   0.623   0.008     0.592   0.007
-gsm8k,math500,aime  response DP-Response-NoStep0         False  balanced   ok  18826 17692     3616   0.623   0.008     0.525   0.007
-gsm8k,math500,aime  response DP-Response-NoStep0          True      none   ok  18826 17692     3616   0.623   0.008     0.592   0.007
-gsm8k,math500,aime  response DP-Response-NoStep0          True  balanced   ok  18826 17692     3616   0.623   0.008     0.525   0.007
-gsm8k,math500,aime  response DP-Response-Last                -         -   ok      0 17692     3616   0.544   0.010     0.770   0.007
-gsm8k,math500,aime  response SC-10                           -         -   ok      0 17692     3616   0.938   0.006     0.089   0.008
-gsm8k,math500,aime  response SC-Budget                       -         -   ok      0 17691     3616   0.959   0.006     0.052   0.005
-gsm8k,math500,aime  response Sum-Loss                        -         -   ok      0 17692     3616   0.601   0.010     0.185   0.007
-gsm8k,math500,aime  response Mean-Loss                       -         -   ok      0 17692     3616   0.597   0.010     0.082   0.006
-gsm8k,math500,aime  response Sum-Ent                         -         -   ok      0 17692     3616   0.606   0.010     0.187   0.007
-gsm8k,math500,aime  response Mean-Ent                        -         -   ok      0 17692     3616   0.611   0.010     0.074   0.006
-gsm8k,math500,aime  response Mean-Prob                       -         -   ok      0 17692     3616   0.605   0.010     0.086   0.007
+gsm8k,math500,aime  response DP-Response-NoStep0         False      none   ok  18857 17618     3589   0.697   0.009     0.529   0.007
+gsm8k,math500,aime  response DP-Response-NoStep0         False  balanced   ok  18857 17618     3589   0.697   0.009     0.439   0.007
+gsm8k,math500,aime  response DP-Response-NoStep0          True      none   ok  18857 17618     3589   0.697   0.009     0.529   0.007
+gsm8k,math500,aime  response DP-Response-NoStep0          True  balanced   ok  18857 17618     3589   0.697   0.009     0.439   0.007
+gsm8k,math500,aime  response DP-Response-Last                -         -   ok      0 17618     3589   0.684   0.008     0.259   0.007
+gsm8k,math500,aime  response SC-10                           -         -   ok      0 17618     3589   0.940   0.006     0.086   0.008
+gsm8k,math500,aime  response SC-Budget                       -         -   ok      0 17617     3588   0.959   0.005     0.053   0.005
+gsm8k,math500,aime  response Sum-Loss                        -         -   ok      0 17618     3589   0.605   0.010     0.187   0.007
+gsm8k,math500,aime  response Mean-Loss                       -         -   ok      0 17618     3589   0.600   0.011     0.078   0.006
+gsm8k,math500,aime  response Sum-Ent                         -         -   ok      0 17618     3589   0.611   0.010     0.187   0.007
+gsm8k,math500,aime  response Mean-Ent                        -         -   ok      0 17618     3589   0.616   0.011     0.074   0.006
+gsm8k,math500,aime  response Mean-Prob                       -         -   ok      0 17618     3589   0.609   0.011     0.083   0.007
 -----------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -56,18 +56,18 @@ held out as a domain: multiple choice knowledge
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-mmlu,mmlu_pro       response DP-Response-NoStep0         False      none   ok  26361 10157     4295   0.527   0.008     0.083   0.010
-mmlu,mmlu_pro       response DP-Response-NoStep0         False  balanced   ok  26361 10157     4295   0.531   0.008     0.067   0.010
-mmlu,mmlu_pro       response DP-Response-NoStep0          True      none   ok  26361 10157     4295   0.527   0.008     0.083   0.010
-mmlu,mmlu_pro       response DP-Response-NoStep0          True  balanced   ok  26361 10157     4295   0.531   0.008     0.067   0.010
-mmlu,mmlu_pro       response DP-Response-Last                -         -   ok      0 10157     4295   0.500   0.010     0.359   0.011
-mmlu,mmlu_pro       response SC-10                           -         -   ok      0 10157     4295   0.781   0.009     0.111   0.012
-mmlu,mmlu_pro       response SC-Budget                       -         -   ok      0 10157     4295   0.810   0.009     0.068   0.009
-mmlu,mmlu_pro       response Sum-Loss                        -         -   ok      0 10157     4295   0.648   0.009     0.397   0.010
-mmlu,mmlu_pro       response Mean-Loss                       -         -   ok      0 10157     4295   0.661   0.009     0.053   0.009
-mmlu,mmlu_pro       response Sum-Ent                         -         -   ok      0 10157     4295   0.655   0.009     0.397   0.011
-mmlu,mmlu_pro       response Mean-Ent                        -         -   ok      0 10157     4295   0.669   0.009     0.094   0.012
-mmlu,mmlu_pro       response Mean-Prob                       -         -   ok      0 10157     4295   0.661   0.009     0.223   0.009
+mmlu,mmlu_pro       response DP-Response-NoStep0         False      none   ok  26305 10170     4255   0.473   0.009     0.187   0.009
+mmlu,mmlu_pro       response DP-Response-NoStep0         False  balanced   ok  26305 10170     4255   0.479   0.008     0.076   0.008
+mmlu,mmlu_pro       response DP-Response-NoStep0          True      none   ok  26305 10170     4255   0.473   0.009     0.187   0.009
+mmlu,mmlu_pro       response DP-Response-NoStep0          True  balanced   ok  26305 10170     4255   0.479   0.008     0.076   0.008
+mmlu,mmlu_pro       response DP-Response-Last                -         -   ok      0 10170     4255   0.588   0.009     0.375   0.008
+mmlu,mmlu_pro       response SC-10                           -         -   ok      0 10170     4255   0.780   0.008     0.113   0.010
+mmlu,mmlu_pro       response SC-Budget                       -         -   ok      0 10170     4255   0.812   0.008     0.073   0.008
+mmlu,mmlu_pro       response Sum-Loss                        -         -   ok      0 10170     4255   0.650   0.010     0.412   0.017
+mmlu,mmlu_pro       response Mean-Loss                       -         -   ok      0 10170     4255   0.666   0.009     0.054   0.009
+mmlu,mmlu_pro       response Sum-Ent                         -         -   ok      0 10170     4255   0.656   0.009     0.399   0.012
+mmlu,mmlu_pro       response Mean-Ent                        -         -   ok      0 10170     4255   0.674   0.009     0.076   0.010
+mmlu,mmlu_pro       response Mean-Prob                       -         -   ok      0 10170     4255   0.667   0.009     0.228   0.008
 -----------------------------------------------------------------------------------------------------------------------------------
 
 ===================================================================================================================================
@@ -75,18 +75,18 @@ mmlu,mmlu_pro       response Mean-Prob                       -         -   ok   
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-gpqa                response DP-Response-NoStep0         False      none   ok  34659  1859      649   0.529   0.018     0.137   0.018
-gpqa                response DP-Response-NoStep0         False  balanced   ok  34659  1859      649   0.530   0.018     0.059   0.014
-gpqa                response DP-Response-NoStep0          True      none   ok  34659  1859      649   0.529   0.018     0.137   0.018
-gpqa                response DP-Response-NoStep0          True  balanced   ok  34659  1859      649   0.530   0.018     0.059   0.014
-gpqa                response DP-Response-Last                -         -   ok      0  1859      649   0.519   0.017     0.242   0.019
-gpqa                response SC-10                           -         -   ok      0  1859      649   0.651   0.030     0.158   0.030
-gpqa                response SC-Budget                       -         -   ok      0  1859      649   0.696   0.027     0.086   0.020
-gpqa                response Sum-Loss                        -         -   ok      0  1859      649   0.565   0.024     0.329   0.021
-gpqa                response Mean-Loss                       -         -   ok      0  1859      649   0.583   0.025     0.169   0.021
-gpqa                response Sum-Ent                         -         -   ok      0  1859      649   0.564   0.024     0.326   0.020
-gpqa                response Mean-Ent                        -         -   ok      0  1859      649   0.582   0.025     0.199   0.022
-gpqa                response Mean-Prob                       -         -   ok      0  1859      649   0.584   0.025     0.343   0.019
+gpqa                response DP-Response-NoStep0         False      none   ok  34601  1874      643   0.516   0.020     0.210   0.016
+gpqa                response DP-Response-NoStep0         False  balanced   ok  34601  1874      643   0.516   0.020     0.111   0.015
+gpqa                response DP-Response-NoStep0          True      none   ok  34601  1874      643   0.516   0.020     0.210   0.016
+gpqa                response DP-Response-NoStep0          True  balanced   ok  34601  1874      643   0.516   0.020     0.111   0.015
+gpqa                response DP-Response-Last                -         -   ok      0  1874      643   0.525   0.021     0.342   0.019
+gpqa                response SC-10                           -         -   ok      0  1874      643   0.644   0.028     0.160   0.031
+gpqa                response SC-Budget                       -         -   ok      0  1874      643   0.693   0.026     0.102   0.020
+gpqa                response Sum-Loss                        -         -   ok      0  1874      643   0.572   0.021     0.354   0.022
+gpqa                response Mean-Loss                       -         -   ok      0  1874      643   0.586   0.025     0.162   0.024
+gpqa                response Sum-Ent                         -         -   ok      0  1874      643   0.573   0.021     0.349   0.020
+gpqa                response Mean-Ent                        -         -   ok      0  1874      643   0.589   0.026     0.179   0.027
+gpqa                response Mean-Prob                       -         -   ok      0  1874      643   0.588   0.026     0.347   0.016
 -----------------------------------------------------------------------------------------------------------------------------------
 
 ===================================================================================================================================
@@ -94,18 +94,18 @@ gpqa                response Mean-Prob                       -         -   ok   
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-truthfulqa          response DP-Response-NoStep0         False      none   ok  29708  6810     2497   0.523   0.011     0.153   0.012
-truthfulqa          response DP-Response-NoStep0         False  balanced   ok  29708  6810     2497   0.522   0.011     0.025   0.007
-truthfulqa          response DP-Response-NoStep0          True      none   ok  29708  6810     2497   0.523   0.011     0.153   0.012
-truthfulqa          response DP-Response-NoStep0          True  balanced   ok  29708  6810     2497   0.522   0.011     0.025   0.007
-truthfulqa          response DP-Response-Last                -         -   ok      0  6810     2497   0.459   0.014     0.313   0.012
-truthfulqa          response SC-10                           -         -   ok      0  6810     2497   0.683   0.013     0.203   0.013
-truthfulqa          response SC-Budget                       -         -   ok      0  6810     2497   0.693   0.013     0.145   0.013
-truthfulqa          response Sum-Loss                        -         -   ok      0  6810     2497   0.553   0.010     0.474   0.017
-truthfulqa          response Mean-Loss                       -         -   ok      0  6810     2497   0.514   0.009     0.142   0.013
-truthfulqa          response Sum-Ent                         -         -   ok      0  6810     2497   0.554   0.010     0.464   0.015
-truthfulqa          response Mean-Ent                        -         -   ok      0  6810     2497   0.512   0.009     0.140   0.010
-truthfulqa          response Mean-Prob                       -         -   ok      0  6810     2497   0.530   0.009     0.225   0.012
+truthfulqa          response DP-Response-NoStep0         False      none   ok  29662  6813     2497   0.490   0.012     0.235   0.013
+truthfulqa          response DP-Response-NoStep0         False  balanced   ok  29662  6813     2497   0.491   0.012     0.099   0.012
+truthfulqa          response DP-Response-NoStep0          True      none   ok  29662  6813     2497   0.490   0.012     0.235   0.013
+truthfulqa          response DP-Response-NoStep0          True  balanced   ok  29662  6813     2497   0.491   0.012     0.099   0.011
+truthfulqa          response DP-Response-Last                -         -   ok      0  6813     2497   0.603   0.010     0.454   0.012
+truthfulqa          response SC-10                           -         -   ok      0  6813     2497   0.692   0.014     0.200   0.015
+truthfulqa          response SC-Budget                       -         -   ok      0  6813     2497   0.694   0.013     0.139   0.011
+truthfulqa          response Sum-Loss                        -         -   ok      0  6813     2497   0.549   0.009     0.499   0.017
+truthfulqa          response Mean-Loss                       -         -   ok      0  6813     2497   0.514   0.009     0.131   0.012
+truthfulqa          response Sum-Ent                         -         -   ok      0  6813     2497   0.550   0.009     0.496   0.018
+truthfulqa          response Mean-Ent                        -         -   ok      0  6813     2497   0.514   0.010     0.160   0.016
+truthfulqa          response Mean-Prob                       -         -   ok      0  6813     2497   0.532   0.010     0.225   0.013
 -----------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -114,15 +114,15 @@ every benchmark counted exactly once, the domains held out together,
 and only groups carrying at least 30 of the rarer class
 
   target              method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
-response DP-Response-NoStep0       False         none    0.550       0.006 0.241   0.006
-response DP-Response-NoStep0       False     balanced    0.551       0.006 0.169   0.005
-response DP-Response-NoStep0        True         none    0.551       0.006 0.241   0.006
-response DP-Response-NoStep0        True     balanced    0.551       0.006 0.169   0.005
-response    DP-Response-Last           -            -    0.505       0.007 0.421   0.006
-response               SC-10           -            -    0.763       0.009 0.140   0.009
-response           SC-Budget           -            -    0.790       0.008 0.088   0.007
-response            Sum-Loss           -            -    0.592       0.007 0.347   0.007
-response           Mean-Loss           -            -    0.589       0.007 0.112   0.007
-response             Sum-Ent           -            -    0.595       0.007 0.343   0.007
-response            Mean-Ent           -            -    0.594       0.008 0.127   0.007
-response           Mean-Prob           -            -    0.595       0.007 0.219   0.006
+response DP-Response-NoStep0       False         none    0.544       0.007 0.290   0.006
+response DP-Response-NoStep0       False     balanced    0.546       0.007 0.181   0.005
+response DP-Response-NoStep0        True         none    0.544       0.007 0.290   0.006
+response DP-Response-NoStep0        True     balanced    0.546       0.007 0.181   0.005
+response    DP-Response-Last           -            -    0.600       0.006 0.358   0.006
+response               SC-10           -            -    0.764       0.008 0.140   0.009
+response           SC-Budget           -            -    0.790       0.008 0.092   0.006
+response            Sum-Loss           -            -    0.594       0.007 0.363   0.008
+response           Mean-Loss           -            -    0.592       0.008 0.106   0.007
+response             Sum-Ent           -            -    0.598       0.007 0.358   0.008
+response            Mean-Ent           -            -    0.598       0.008 0.122   0.008
+response           Mean-Prob           -            -    0.599       0.008 0.221   0.006
