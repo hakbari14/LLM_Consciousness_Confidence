@@ -179,7 +179,8 @@ class direct_probability_feature_extractor:
         # 3. Average IG across rollouts for each evidence
         # --------------------------------------------------
 
-        mean_ig = np.mean(raw_ig_matrix, axis=0)
+        # Fix: step 0 has no step before it, so its value is the loss itself, not a drop (e.g. 6.0 next to drops like 0.5); only steps 1 onward are used.
+        mean_ig = np.mean(raw_ig_matrix[:, 1:], axis=0)
         mean_probabilities = np.mean(normalized_probability_matrix, axis=0)
 
         # Ensure probability vector sums to one.
@@ -245,6 +246,11 @@ class direct_probability_feature_extractor:
     @classmethod
     def extract(cls, log: direct_probability_ddm_log_entity) -> direct_probability_ddm_log_entity:
         for final_answer_log in log.final_answer_list:
-            cls.extract_final_answer(final_answer_log)
+            # Fix: an error here stopped the whole run before it was saved (a batch out of memory leaves a gain empty).
+            # The answer is kept with blank features.
+            try:
+                cls.extract_final_answer(final_answer_log)
+            except Exception as e:
+                print(f"[WARN]: feature extractor {e}")
 
         return log
