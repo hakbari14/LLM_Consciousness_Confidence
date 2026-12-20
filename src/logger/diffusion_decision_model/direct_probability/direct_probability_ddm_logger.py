@@ -96,6 +96,26 @@ class direct_probability_ddm_logger(logger):
                 log_final_answer.final_answer = a_row["Final_Answer"]
                 log_final_answer.compared_final_answer = a_row["Compared_Final_Answer"]
                 log_final_answer.accuracy = a_row["Accuracy"]
+                log_final_answer.num_rollouts = a_row["Trajectory_Count"]
+                log_final_answer.num_evidence = a_row["Number_Evidence"]
+                log_final_answer.total_ig = a_row["Total_IG"]
+                log_final_answer.mean_ig = a_row["Mean_IG"]
+                log_final_answer.std_ig = a_row["Std_IG"]
+                log_final_answer.max_ig = a_row["Max_IG"]
+                log_final_answer.min_ig = a_row["Min_IG"]
+                log_final_answer.ig_entropy = a_row["IG_Entropy"]
+                log_final_answer.effective_number = a_row["Effective_Number"]
+                log_final_answer.top_3_ig_ratio = a_row["Top_3_IG_Ratio"]
+                log_final_answer.early_ig = a_row["Early_IG"]
+                log_final_answer.middle_ig = a_row["Middle_IG"]
+                log_final_answer.late_ig = a_row["Late_IG"]
+                log_final_answer.ig_slope = a_row["IG_Slope"]
+                log_final_answer.ig_variance = a_row["IG_Variance"]
+                log_final_answer.negative_ig_ratio = a_row["Negative_IG_Ratio"]
+                log_final_answer.ig_sign_changes = a_row["IG_Sign_Changes"]
+                log_final_answer.linear_fit_r2 = a_row["Linear_Fit_R2"]
+                log_final_answer.ig_autocorrelation_lag_1 = a_row["IG_Autocorrelation_Lag_1"]
+                
                 log_final_answer.log_entity = log
                 log.add_final_answer_list(log_final_answer)
 
@@ -194,7 +214,25 @@ class direct_probability_ddm_logger(logger):
                     'Final_Answer': final_answer_log.final_answer,
                     'Compared_Final_Answer': final_answer_log.compared_final_answer,
                     'Accuracy': final_answer_log.accuracy,
-                    'Trajectory_Count': len(final_answer_log.self_consistency_list),
+                    'Trajectory_Count': final_answer_log.num_rollouts,
+                    'Number_Evidence': final_answer_log.num_evidence,
+                    'Total_IG': final_answer_log.total_ig,
+                    'Mean_IG': final_answer_log.mean_ig,
+                    'Std_IG': final_answer_log.std_ig,
+                    'Max_IG': final_answer_log.max_ig,
+                    'Min_IG': final_answer_log.min_ig,
+                    'IG_Entropy': final_answer_log.ig_entropy,
+                    'Effective_Number': final_answer_log.effective_number,
+                    'Top_3_IG_Ratio': final_answer_log.top_3_ig_ratio,
+                    'Early_IG': final_answer_log.early_ig,
+                    'Middle_IG': final_answer_log.middle_ig,
+                    'Late_IG': final_answer_log.late_ig,
+                    'IG_Slope': final_answer_log.ig_slope,
+                    'IG_Variance': final_answer_log.ig_variance,
+                    'Negative_IG_Ratio': final_answer_log.negative_ig_ratio,
+                    'IG_Sign_Changes': final_answer_log.ig_sign_changes,
+                    'Linear_Fit_R2': final_answer_log.linear_fit_r2,
+                    'IG_Autocorrelation_Lag_1': final_answer_log.ig_autocorrelation_lag_1,
                     }
                 list.append(b)
         return list
@@ -208,6 +246,24 @@ class direct_probability_ddm_logger(logger):
                 'Compared_Final_Answer',
                 'Accuracy',
                 'Trajectory_Count',
+                'Number_Evidence',
+                'Total_IG',
+                'Mean_IG',
+                'Std_IG',
+                'Max_IG',
+                'Min_IG',
+                'IG_Entropy',
+                'Effective_Number',
+                'Top_3_IG_Ratio',
+                'Early_IG',
+                'Middle_IG',
+                'Late_IG',
+                'IG_Slope',
+                'IG_Variance',
+                'Negative_IG_Ratio',
+                'IG_Sign_Changes',
+                'Linear_Fit_R2',
+                'IG_Autocorrelation_Lag_1',
                 ]
 
     def convert_evidence_buffer(self):
