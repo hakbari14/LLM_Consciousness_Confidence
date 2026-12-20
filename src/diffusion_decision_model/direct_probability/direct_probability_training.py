@@ -3,8 +3,7 @@
 The run splits each response's reasoning into nv parts.  After the first k parts (k = 0 is the
 bare question) it closes the reasoning, puts the response's own answer after "\\boxed{", and logs
 the loss the model gives that answer, -log P(answer | first k parts) (Final_Answer_Loss), with its
-drop since step k - 1 (Evidence_Gain_Loss; at step 0 it is the loss itself).  It also logs both
-as a softmax over the response's steps (..._Temperature_Normalized).
+drop since step k - 1 (Evidence_Gain_Loss; at step 0 it is the loss itself).
 
 The level of a sample, chosen on the command line:
     answer    DP-Answer: one sample per (question, answer), labelled by whether the answer is
@@ -40,9 +39,9 @@ from src.diffusion_decision_model.distributional.distributional_training import 
     budget_answers, feature_matrix, fit_and_predict, measure, write_reports)
 
 
-# Runs 1 and 2 sampled the answer and logged a probability instead of a loss; this trainer does not read them.
-RUN_NUMBER = 3
-# From the command line: the number of evidence steps (run 3 has 10), and the level.
+# Runs 1 and 2 sampled the answer and logged a probability, so this trainer does not read them; run 3 misread the losses (fixed in d32ad3a).
+RUN_NUMBER = 4
+# From the command line: the number of evidence steps (run 4 has 10), and the level.
 NUMBER_OF_EVIDENCE = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 UNIT = sys.argv[2] if len(sys.argv) > 2 else 'answer'
 OUT_DIRECTORY = f'src/diffusion_decision_model/direct_probability/results/{MODEL}/nv_{NUMBER_OF_EVIDENCE}/{UNIT}_level'
@@ -54,9 +53,7 @@ MERGED_NAME, MERGED_COLUMN = {'answer': ('PromptRep', 'prompt_representation'),
 OF_SAMPLE = {'answer': "averaged over the answer's responses", 'response': 'of the response'}[UNIT]
 
 EVIDENCE_COLUMNS = ['Final_Answer_Loss', 'Evidence_Gain_Loss']
-NORMALIZED_COLUMNS = [f'{name}_Temperature_Normalized' for name in EVIDENCE_COLUMNS]
 EVIDENCE_FEATURES = [f'{name}_{step}' for step in range(NUMBER_OF_EVIDENCE) for name in EVIDENCE_COLUMNS]
-NORMALIZED_FEATURES = [f'{name}_{step}' for step in range(NUMBER_OF_EVIDENCE) for name in NORMALIZED_COLUMNS]
 # Step 0 has no reasoning behind it.  The gain at step 1 is measured from step 0, so it is left out too.
 WITHOUT_STEP_0 = [name for name in EVIDENCE_FEATURES if not name.endswith('_0') and name != 'Evidence_Gain_Loss_1']
 LAST_STEP = f'Final_Answer_Loss_{NUMBER_OF_EVIDENCE - 1}'
@@ -66,8 +63,6 @@ FEATURE_SETS = {DP: EVIDENCE_FEATURES,
                 f'{DP}+{MERGED_NAME}': EVIDENCE_FEATURES + ['Representation_Score'],
                 f'{DP}-NoStep0': WITHOUT_STEP_0,
                 f'{DP}-NoStep0+{MERGED_NAME}': WITHOUT_STEP_0 + ['Representation_Score'],
-                f'{DP}-Norm': NORMALIZED_FEATURES,
-                f'{DP}-Norm+{MERGED_NAME}': NORMALIZED_FEATURES + ['Representation_Score'],
                 'Logit_Feat': LOGIT_COLUMNS,
                 'LastRep': 'representation'}
 
@@ -79,8 +74,6 @@ METHOD_CONTENTS = {
     f'{DP}+{MERGED_NAME}': f"the features of {DP} and Representation_Score, the chance of being right read from the {MERGED_COLUMN.replace('_', ' ')}",
     f'{DP}-NoStep0': f'the features of {DP} without step 0: no Final_Answer_Loss_0, Evidence_Gain_Loss_0, Evidence_Gain_Loss_1',
     f'{DP}-NoStep0+{MERGED_NAME}': f'the features of {DP}-NoStep0 and Representation_Score',
-    f'{DP}-Norm': f'Final_Answer_Loss, Evidence_Gain_Loss as a softmax over the steps, at each step 0-{NUMBER_OF_EVIDENCE - 1}, {OF_SAMPLE}',
-    f'{DP}-Norm+{MERGED_NAME}': f'the features of {DP}-Norm and Representation_Score',
     'Logit_Feat': f'loss, sequence probability, length normalized probability, entropy, mean entropy, {OF_SAMPLE}',
     'LastRep': f'mean last layer hidden state of the completion, {OF_SAMPLE}',
     f'{DP}-Last': f'untrained: exp(-Final_Answer_Loss) at the last step {NUMBER_OF_EVIDENCE - 1}',
@@ -111,8 +104,8 @@ def load(benchmark):
     answers['benchmark'] = benchmark
 
     # Each response's curve: one column per (feature, evidence step).
-    evidence = pd.read_csv(log_path(benchmark, '_evidence'), usecols=KEY + ['Log_Detail_ID', 'Evidence_Number'] + EVIDENCE_COLUMNS + NORMALIZED_COLUMNS)
-    evidence = evidence.pivot(index=KEY + ['Log_Detail_ID'], columns='Evidence_Number', values=EVIDENCE_COLUMNS + NORMALIZED_COLUMNS)
+    evidence = pd.read_csv(log_path(benchmark, '_evidence'), usecols=KEY + ['Log_Detail_ID', 'Evidence_Number'] + EVIDENCE_COLUMNS)
+    evidence = evidence.pivot(index=KEY + ['Log_Detail_ID'], columns='Evidence_Number', values=EVIDENCE_COLUMNS)
     evidence.columns = [f'{name}_{step}' for name, step in evidence.columns]
 
     responses = pd.read_csv(log_path(benchmark, '_samples'),
@@ -127,7 +120,7 @@ def load(benchmark):
     if UNIT == 'response':
         data = responses.join(answers.set_index(KEY)[['Compared_Final_Answer', 'label', 'benchmark']], on=KEY)
     else:
-        features = responses.groupby(KEY)[EVIDENCE_FEATURES + NORMALIZED_FEATURES + LOGIT_COLUMNS + ['Loss_Per_Token', 'SC-10']].mean()
+        features = responses.groupby(KEY)[EVIDENCE_FEATURES + LOGIT_COLUMNS + ['Loss_Per_Token', 'SC-10']].mean()
         features['representation'] = responses.groupby(KEY)['representation'].apply(
             lambda vectors: np.mean([vector for vector in vectors if isinstance(vector, np.ndarray)], axis=0))
         data = answers.join(features, on=KEY)
