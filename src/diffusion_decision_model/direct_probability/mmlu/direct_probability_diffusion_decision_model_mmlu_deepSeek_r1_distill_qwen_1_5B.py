@@ -25,6 +25,6 @@ class direct_probability_diffusion_decision_model_mmlu_deepSeek_r1_distill_qwen_
 for nv in [10]:
     print(f"{'*' * 100}  Number Of Evidence {nv}  {'*' * 100}")
     t = direct_probability_diffusion_decision_model_mmlu_deepSeek_r1_distill_qwen_1_5B(modelname='deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B', number_of_evidence=nv)
-    t.run(run_number=3)
-    t.baseline_features_extractor(run_number=3)
+    t.run(run_number=4)
+    t.baseline_features_extractor(run_number=4)
     print(f"{'*' * 210}")

@@ -3,7 +3,7 @@ from src.logger.diffusion_decision_model.direct_probability.direct_probability_d
 from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_final_answer_log_entity import direct_probability_ddm_final_answer_log_entity
 from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_evidence_log_entity import direct_probability_ddm_evidence_log_entity
 from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_log_detail_entity import direct_probability_ddm_log_detail_entity
-from src.diffusion_decision_model.distributional.distributional_ddm_prompt_entity import distributional_ddm_prompt_entity
+from src.diffusion_decision_model.direct_probability.direct_probability_feature_extractor import direct_probability_feature_extractor
 from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_logger import direct_probability_ddm_logger
 from src.datasets.dataset_handler import dataset_handler
 from src.utils.utility import my_utils
@@ -298,6 +298,7 @@ class direct_probability_diffusion_decision_model(ABC):
                         e.validate()
 
             self.calculate_self_consistency_majority_vote_log(log)
+            log = direct_probability_feature_extractor.extract(log)
 
         self.released_gpu_memory()
         return log_list

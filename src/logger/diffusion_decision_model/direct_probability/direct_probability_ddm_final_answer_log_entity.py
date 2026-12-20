@@ -13,6 +13,38 @@ class direct_probability_ddm_final_answer_log_entity:
     compared_final_answer : Optional[str] = None
     accuracy : Optional[bool] = None
     
+    # Global Features (5)
+    total_ig: Optional[float] = None
+    mean_ig: Optional[float] = None
+    std_ig: Optional[float] = None
+    max_ig: Optional[float] = None
+    min_ig: Optional[float] = None
+
+    # Distributional Features (3)
+    ig_entropy: Optional[float] = None
+    effective_number: Optional[float] = None
+    top_3_ig_ratio: Optional[float] = None
+
+    # Temporal Features (4)
+    early_ig: Optional[float] = None
+    middle_ig: Optional[float] = None
+    late_ig: Optional[float] = None
+    ig_slope: Optional[float] = None
+
+    # Stability Features (3)
+    ig_variance: Optional[float] = None
+    negative_ig_ratio: Optional[float] = None
+    ig_sign_changes: Optional[int] = None
+
+    # Dynamic Feature (1)
+    linear_fit_r2: Optional[float] = None
+
+    # Autocorrelation Feature (1)
+    ig_autocorrelation_lag_1: Optional[float] = None
+
+    num_rollouts: Optional[int] = None
+    num_evidence: Optional[int] = None
+
     self_consistency_list: List[direct_probability_ddm_log_detail_entity] = field(default_factory=list)
     log_entity: Optional[direct_probability_ddm_log_entity] = field(default=None,repr=False)
 
