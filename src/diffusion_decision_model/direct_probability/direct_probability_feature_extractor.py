@@ -1,6 +1,8 @@
 from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_log_entity import direct_probability_ddm_log_entity
 from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_final_answer_log_entity import direct_probability_ddm_final_answer_log_entity
+from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_log_detail_entity import direct_probability_ddm_log_detail_entity
 import numpy as np
+
 
 class direct_probability_feature_extractor:
 
@@ -24,7 +26,6 @@ class direct_probability_feature_extractor:
 
         ss_res = np.sum((values - predictions) ** 2)
         ss_tot = np.sum((values - np.mean(values)) ** 2)
-
         if ss_tot < direct_probability_feature_extractor.EPSILON:
             return 1.0 if ss_res < direct_probability_feature_extractor.EPSILON else 0.0
 
@@ -70,7 +71,6 @@ class direct_probability_feature_extractor:
     @staticmethod
     def _calculate_autocorrelation(values: np.ndarray, k: int = 1) -> float:
         n = len(values)
-
         if n <= k:
             return np.nan
 
@@ -85,7 +85,6 @@ class direct_probability_feature_extractor:
     @staticmethod
     def _calculate_mean_segments(values: np.ndarray) -> tuple[float, float, float]:
         n = len(values)
-
         early_end = max(1, int(np.floor(n * 0.25)))
         late_start = min(n - 1, int(np.floor(n * 0.75)))
 
@@ -102,6 +101,146 @@ class direct_probability_feature_extractor:
             float(np.mean(late))
         )
 
+    # ==================================================
+    # Validate and extract evidence values
+    # ==================================================
+
+    @classmethod
+    def _extract_evidence_values(cls, log_detail):
+        evidence_list = list(log_detail.evidence_map.values())
+
+        if not evidence_list:
+            raise ValueError("Rollout has no evidence.")
+
+        if any(evidence.evidence_number is None for evidence in evidence_list):
+            raise ValueError("Missing evidence_number.")
+
+        evidence_list = cls._get_evidence_map(log_detail)
+        evidence_numbers = [evidence.evidence_number for evidence in evidence_list]
+        if len(set(evidence_numbers)) != len(evidence_numbers):
+            raise ValueError("Duplicate evidence_number.")
+
+        if len(evidence_list) < 4:
+            raise ValueError("At least 4 evidence items are required.")
+
+        raw_ig = np.asarray([float(evidence.evidence_gain_loss) for evidence in evidence_list], dtype=float)
+        normalized_probabilities = np.asarray([float(evidence.evidence_gain_loss_temperature_normalized) for evidence in evidence_list], dtype=float)
+
+        if not np.all(np.isfinite(raw_ig)):
+            raise ValueError("Raw IG contains NaN or infinite values.")
+
+        if not np.all(np.isfinite(normalized_probabilities)):
+            raise ValueError("Normalized probabilities contain NaN or infinite values.")
+
+        if np.any(normalized_probabilities < 0):
+            raise ValueError("Normalized probabilities cannot be negative.")
+
+        return (evidence_numbers, raw_ig, normalized_probabilities)
+
+    # ==================================================
+    # Shared feature calculation and storage
+    # ==================================================
+
+    @classmethod
+    def _calculate_and_store_features(
+        cls,
+        entity: (direct_probability_ddm_final_answer_log_entity | direct_probability_ddm_log_detail_entity),
+        ig_values: np.ndarray,
+        probabilities: np.ndarray,
+        n_rollouts: int,
+        n_evidence: int
+    ):
+
+        ig_values = np.asarray(ig_values, dtype=float)
+        probabilities = np.asarray(probabilities, dtype=float)
+
+        # --------------------------------------------------
+        # Normalize probability distribution
+        # --------------------------------------------------
+
+        probability_sum = np.sum(probabilities)
+        if probability_sum <= cls.EPSILON:
+            raise ValueError("The normalized IG probability distribution has zero total probability.")
+        probabilities = probabilities / probability_sum
+
+        # --------------------------------------------------
+        # 1. Global Features (5)
+        # --------------------------------------------------
+
+        entity.total_ig = float(np.sum(ig_values))
+        entity.mean_ig = float(np.mean(ig_values))
+        entity.std_ig = float(np.std(ig_values))
+        entity.max_ig = float(np.max(ig_values))
+        entity.min_ig = float(np.min(ig_values))
+
+        # --------------------------------------------------
+        # 2. Distributional Features (3)
+        # --------------------------------------------------
+
+        entity.ig_entropy = cls._calculate_ig_entropy(probabilities)
+        entity.effective_number = cls._calculate_effective_number(probabilities)
+        entity.top_3_ig_ratio = cls._calculate_top_k_ratio(probabilities, k=3)
+
+        # --------------------------------------------------
+        # 3. Temporal Features (4)
+        # --------------------------------------------------
+
+        entity.early_ig, entity.middle_ig, entity.late_ig = cls._calculate_mean_segments(ig_values)
+        entity.ig_slope = cls._calculate_slope(ig_values)
+
+        # --------------------------------------------------
+        # 4. Stability Features (3)
+        # --------------------------------------------------
+
+        entity.ig_variance = float(np.var(ig_values))
+        entity.negative_ig_ratio = float(np.mean(ig_values < 0))
+        entity.ig_sign_changes = cls._calculate_sign_changes(ig_values)
+
+        # --------------------------------------------------
+        # 5. Dynamic Feature (1)
+        # --------------------------------------------------
+
+        entity.linear_fit_r2 = cls._calculate_linear_fit_r2(ig_values)
+
+        # --------------------------------------------------
+        # 6. Autocorrelation Feature (1)
+        # --------------------------------------------------
+
+        entity.ig_autocorrelation_lag_1 = cls._calculate_autocorrelation(ig_values, k=1)
+
+        # --------------------------------------------------
+        # 7. Metadata
+        # --------------------------------------------------
+
+        entity.num_rollouts = n_rollouts
+        entity.num_evidence = n_evidence
+
+        return entity
+
+    # ==================================================
+    # Extract features for a single rollout
+    # ==================================================
+
+    @classmethod
+    def extract_log_detail(cls, log_detail: direct_probability_ddm_log_detail_entity) -> direct_probability_ddm_log_detail_entity:
+        evidence_numbers, raw_ig, normalized_probabilities = cls._extract_evidence_values(log_detail)
+
+        # Step 0 is the initial loss, not information gain.
+        detail_ig = raw_ig[1:]
+        cls._calculate_and_store_features(
+            entity = log_detail,
+            ig_values=detail_ig,
+            probabilities=normalized_probabilities,
+            n_rollouts=1,
+            n_evidence=len(evidence_numbers)
+        )
+
+        return log_detail
+
+    # ==================================================
+    # Extract features for final answer and all rollouts
+    # ==================================================
+
     @classmethod
     def extract_final_answer(cls, final_answer_log_entity: direct_probability_ddm_final_answer_log_entity) -> direct_probability_ddm_final_answer_log_entity:
         rollout_list = final_answer_log_entity.self_consistency_list
@@ -109,145 +248,87 @@ class direct_probability_feature_extractor:
         if not rollout_list:
             return final_answer_log_entity
 
-        # --------------------------------------------------
-        # 1. Collect and validate evidence from all rollouts
-        # --------------------------------------------------
-
-        rollout_evidence_list = []
-        reference_evidence_numbers = None
-        for rollout_index, log_detail in enumerate(rollout_list):
-            evidence_list = cls._get_evidence_map(log_detail)
-
-            if not evidence_list:
-                raise ValueError(f"Rollout {rollout_index} has no evidence.")
-
-            evidence_numbers = [evidence.evidence_number for evidence in evidence_list]
-            if any(number is None for number in evidence_numbers):
-                raise ValueError(f"Missing evidence_number in rollout {rollout_index}.")
-
-            if len(set(evidence_numbers)) != len(evidence_numbers):
-                raise ValueError(f"Duplicate evidence_number in rollout {rollout_index}.")
-
-            if reference_evidence_numbers is None:
-                reference_evidence_numbers = evidence_numbers
-
-            elif evidence_numbers != reference_evidence_numbers:
-                raise ValueError("All rollouts must contain the same evidence numbers in the same order.")
-
-            rollout_evidence_list.append(evidence_list)
-
-        n_rollouts = len(rollout_evidence_list)
-        n_evidence = len(reference_evidence_numbers)
-
-        if n_evidence < 4:
-            raise ValueError("At least 4 evidence items are required.")
-
-        # --------------------------------------------------
-        # 2. Extract raw IG and normalized probabilities
-        # --------------------------------------------------
-
         raw_ig_matrix = []
         normalized_probability_matrix = []
+        reference_evidence_numbers = None
+        rollout_errors = []
 
-        for evidence_list in rollout_evidence_list:
-            raw_ig_row = []
-            normalized_probability_row = []
+        # --------------------------------------------------
+        # 1. Calculate individual rollout features
+        # --------------------------------------------------
 
-            for evidence in evidence_list:
-                raw_ig = evidence.evidence_gain_loss
-                normalized_probability = evidence.evidence_gain_loss_temperature_normalized
+        for rollout_index, log_detail in enumerate(rollout_list):
+            try:
+                evidence_numbers, raw_ig, normalized_probabilities = cls._extract_evidence_values(log_detail)
 
-                raw_ig_row.append(float(raw_ig))
-                normalized_probability_row.append(float(normalized_probability))
+                # Calculate features using only the
+                # evidence of the current rollout.
 
-            raw_ig_matrix.append(raw_ig_row)
-            normalized_probability_matrix.append(normalized_probability_row)
+                cls._calculate_and_store_features(
+                    entity=log_detail,
+                    ig_values=raw_ig[1:],
+                    probabilities=normalized_probabilities,
+                    n_rollouts=1,
+                    n_evidence=len(evidence_numbers)
+                )
+
+                # Collect values for final answer features.
+                if reference_evidence_numbers is None:
+                    reference_evidence_numbers = evidence_numbers
+                elif evidence_numbers != reference_evidence_numbers:
+                    raise ValueError("All rollouts must contain the same evidence numbers in the same order.")
+
+                raw_ig_matrix.append(raw_ig)
+                normalized_probability_matrix.append(normalized_probabilities)
+            except Exception as e:
+                rollout_errors.append(rollout_index)
+                print(f"[WARN]: feature extractor rollout {rollout_index}: {e}")
+
+        # Do not calculate final answer features from
+        # an incomplete set of rollouts.
+        if rollout_errors:
+            print(f"[WARN]: final answer feature extraction skipped. Invalid rollouts: {rollout_errors}")
+            return final_answer_log_entity
+
+        # --------------------------------------------------
+        # 2. Convert rollout values into matrices
+        # --------------------------------------------------
 
         raw_ig_matrix = np.asarray(raw_ig_matrix, dtype=float)
         normalized_probability_matrix = np.asarray(normalized_probability_matrix, dtype=float)
 
-        if not np.all(np.isfinite(raw_ig_matrix)):
-            raise ValueError("Raw IG contains NaN or infinite values.")
-
-        if not np.all(np.isfinite(normalized_probability_matrix)):
-            raise ValueError("Normalized probabilities contain NaN or infinite values.")
-
-        if np.any(normalized_probability_matrix < 0):
-            raise ValueError("Normalized probabilities cannot be negative.")
+        n_rollouts = raw_ig_matrix.shape[0]
+        n_evidence = raw_ig_matrix.shape[1]
 
         # --------------------------------------------------
-        # 3. Average IG across rollouts for each evidence
+        # 3. Average IG across rollouts
         # --------------------------------------------------
 
-        # Fix: step 0 has no step before it, so its value is the loss itself, not a drop (e.g. 6.0 next to drops like 0.5); only steps 1 onward are used.
-        mean_ig = np.mean(raw_ig_matrix[:, 1:], axis=0)
+        detail_ig_matrix = raw_ig_matrix[:, 1:]
+        mean_ig = np.mean(detail_ig_matrix, axis=0)
         mean_probabilities = np.mean(normalized_probability_matrix, axis=0)
 
-        # Ensure probability vector sums to one.
-        probability_sum = np.sum(mean_probabilities)
-        if probability_sum <= cls.EPSILON:
-            raise ValueError("The normalized IG probability distribution has zero total probability.")
-
-        mean_probabilities = mean_probabilities / probability_sum
-
         # --------------------------------------------------
-        # 4. Global Features (5)
+        # 4. Calculate final answer features
         # --------------------------------------------------
 
-        final_answer_log_entity.total_ig = float(np.sum(mean_ig))
-        final_answer_log_entity.mean_ig = float(np.mean(mean_ig))
-        final_answer_log_entity.std_ig = float(np.std(mean_ig))
-        final_answer_log_entity.max_ig = float(np.max(mean_ig))
-        final_answer_log_entity.min_ig = float(np.min(mean_ig))
+        cls._calculate_and_store_features(
+            entity=final_answer_log_entity,
+            ig_values=mean_ig,
+            probabilities=mean_probabilities,
+            n_rollouts=n_rollouts,
+            n_evidence=n_evidence
+        )
 
-        # --------------------------------------------------
-        # 6. Distributional Features (3)
-        # --------------------------------------------------
-
-        final_answer_log_entity.ig_entropy = cls._calculate_ig_entropy(mean_probabilities)
-        final_answer_log_entity.effective_number = cls._calculate_effective_number(mean_probabilities)
-        final_answer_log_entity.top_3_ig_ratio = cls._calculate_top_k_ratio(mean_probabilities, k=3)
-
-        # --------------------------------------------------
-        # 7. Temporal Features (4)
-        # --------------------------------------------------
-
-        final_answer_log_entity.early_ig, final_answer_log_entity.middle_ig, final_answer_log_entity.late_ig = cls._calculate_mean_segments(mean_ig)
-        final_answer_log_entity.ig_slope = cls._calculate_slope(mean_ig)
-
-        # --------------------------------------------------
-        # 8. Stability Features (3)
-        # --------------------------------------------------
-
-        final_answer_log_entity.ig_variance = float(np.var(mean_ig))
-        final_answer_log_entity.negative_ig_ratio = float(np.mean(mean_ig < 0))
-        final_answer_log_entity.ig_sign_changes = cls._calculate_sign_changes(mean_ig)
-
-        # --------------------------------------------------
-        # 9. Dynamic Feature (1)
-        # --------------------------------------------------
-
-        final_answer_log_entity.linear_fit_r2 = cls._calculate_linear_fit_r2(mean_ig)
-
-        # --------------------------------------------------
-        # 10. Autocorrelation Feature (1)
-        # --------------------------------------------------
-
-        final_answer_log_entity.ig_autocorrelation_lag_1 = cls._calculate_autocorrelation(mean_ig, k=1)
-
-        # --------------------------------------------------
-        # 11. Metadata
-        # --------------------------------------------------
-
-        final_answer_log_entity.num_rollouts = n_rollouts
-        final_answer_log_entity.num_evidence = n_evidence
         return final_answer_log_entity
+
+    # ==================================================
+    # Extract features for all final answers
+    # ==================================================
 
     @classmethod
     def extract(cls, log: direct_probability_ddm_log_entity) -> direct_probability_ddm_log_entity:
         for final_answer_log in log.final_answer_list:
-            # Fix: an error here stopped the whole run before it was saved (a batch out of memory leaves a gain empty).
-            # The answer is kept with blank features.
             try:
                 cls.extract_final_answer(final_answer_log)
             except Exception as e:
