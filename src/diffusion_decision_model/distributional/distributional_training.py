@@ -304,7 +304,7 @@ def table(feature_set, held_out_name, rows, target='answer'):
              f"{'train':>7}{'test':>6}{'minority':>9}{'ROC':>8}{'ROCsd':>8}{'ECE':>10}{'ECEsd':>8}",
              '-' * TABLE_WIDTH]
     for row in rows:
-        lines.append(f"{held_out_name:<20}{target:>8} {row['method']:<26}{row['scaled']:>7}{row['weight']:>10}{row['fit']:>5}"
+        lines.append(f"{held_out_name:<20}{row.get('target', target):>8} {row['method']:<26}{row['scaled']:>7}{row['weight']:>10}{row['fit']:>5}"
                      f"{row['train']:>7}{row['test']:>6}{row['minority']:>9}{row['roc_auc']:>8.3f}{row['roc_auc_sd']:>8.3f}"
                      f"{row['ece']:>10.3f}{row['ece_sd']:>8.3f}")
     lines.append('-' * TABLE_WIDTH)
@@ -314,17 +314,15 @@ def table(feature_set, held_out_name, rows, target='answer'):
 def main_average(rows, counted, target='answer'):
     """The mean of every (method, standardize, class weight) over the counted groups.  Each
     group is resampled on its own, so the sd of a mean of k of them is sqrt(sum of sd squared) / k,
-    over the groups that have the metric."""
-    rows = pd.DataFrame(rows).query('held_out in @counted')
-    keys = ['method', 'scaled', 'weight']
+    over the groups that have the metric.  A row may name its own target."""
+    rows = pd.DataFrame([{'target': target, **row} for row in rows]).query('held_out in @counted')
+    keys = ['target', 'method', 'scaled', 'weight']
     average = rows.groupby(keys, sort=False)[['roc_auc', 'ece']].mean()
     for metric in ['roc_auc', 'ece']:
         scored = rows.dropna(subset=[metric])
         average.insert(average.columns.get_loc(metric) + 1, f'{metric}_sd',
                        scored.groupby(keys, sort=False)[f'{metric}_sd'].agg(lambda sd: np.sqrt(np.nansum(sd ** 2)) / len(sd)))
-    average = average.reset_index().rename(columns={'scaled': 'standardize', 'weight': 'class_weight'})
-    average.insert(0, 'target', target)
-    return average
+    return average.reset_index().rename(columns={'scaled': 'standardize', 'weight': 'class_weight'})
 
 
 def header(data, setting, method_contents, feature_set=None, unit='answer'):

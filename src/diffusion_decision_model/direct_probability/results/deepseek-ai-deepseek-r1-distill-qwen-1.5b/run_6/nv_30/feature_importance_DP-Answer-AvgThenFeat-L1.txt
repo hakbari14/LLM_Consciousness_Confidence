@@ -1,0 +1,87 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 30, run 6
+target: what one training row stands for, a response or an answer (the average of its responses)
+every method is scored on single responses; the label is whether the response is right
+features of the DP methods: Final_Answer_Loss, Evidence_Gain_Loss at each step 0-29, and the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+feature importance: L1 logistic regression (C = 0.03) on the scaled features of DP-Answer-AvgThenFeat-L1, in the 20 hold-out splits of each benchmark
+kept: the share of the fits that keep the feature; size: the mean absolute weight over the benchmarks
+a benchmark's column: its mean weight, above 0 where a larger value means more likely right
+features that move together share their weight, so a dropped feature is not a useless one
+
+features kept: gsm8k 11, math500 2, aime 5, gpqa 0, mmlu 6, mmlu_pro 9, truthfulqa 9
+
+benchmark                 kept  size  gsm8k  math500   aime   gpqa   mmlu  mmlu_pro  truthfulqa
+Std_IG                   0.386 0.284 -1.834   -0.012 -0.003  0.000 -0.084    -0.056       0.000
+Negative_IG_Ratio        0.600 0.116 -0.212    0.000 -0.000 -0.004 -0.116    -0.124      -0.357
+IG_Sign_Changes          0.550 0.103 -0.394    0.000 -0.248  0.000 -0.003    -0.024      -0.054
+Min_IG                   0.436 0.086  0.022    0.040  0.354  0.000  0.000     0.186       0.000
+Max_IG                   0.586 0.075 -0.076   -0.019 -0.176  0.000 -0.214    -0.035      -0.004
+Linear_Fit_R2            0.471 0.046  0.000    0.000  0.078  0.000  0.154     0.087       0.004
+IG_Entropy               0.143 0.041  0.000    0.000  0.287  0.000  0.000     0.000       0.000
+IG_Autocorrelation_Lag_1 0.229 0.037  0.239    0.000  0.000  0.000  0.000     0.018       0.000
+Evidence_Gain_Loss_29    0.143 0.026  0.185    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_1     0.143 0.021  0.000    0.000  0.000  0.000  0.000     0.000      -0.148
+Final_Answer_Loss_29     0.236 0.018 -0.105    0.000  0.000  0.000  0.000     0.000      -0.019
+IG_Slope                 0.186 0.013  0.017    0.000  0.000  0.000  0.000     0.000       0.073
+Final_Answer_Loss_0      0.143 0.012  0.000    0.000  0.000  0.000  0.000     0.000      -0.086
+Final_Answer_Loss_5      0.143 0.012  0.084    0.000  0.000  0.000  0.000     0.000       0.000
+IG_Variance              0.086 0.009  0.000   -0.061  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_21    0.143 0.007  0.000    0.000  0.000  0.000  0.000     0.000      -0.051
+Evidence_Gain_Loss_2     0.157 0.007 -0.048    0.000  0.000  0.000  0.000     0.000      -0.003
+Middle_IG                0.129 0.006  0.000    0.000  0.000  0.000  0.000     0.040       0.000
+Final_Answer_Loss_26     0.136 0.005  0.000    0.000  0.000  0.000  0.000    -0.037       0.000
+Late_IG                  0.079 0.005  0.035    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_20    0.186 0.004  0.000    0.000  0.000  0.000  0.015     0.000      -0.011
+Final_Answer_Loss_25     0.071 0.003  0.000    0.000  0.000  0.000  0.000    -0.018       0.000
+Early_IG                 0.086 0.002 -0.005    0.000  0.000  0.000  0.000     0.000      -0.012
+Final_Answer_Loss_27     0.064 0.002  0.000    0.000  0.000  0.000  0.000    -0.013       0.000
+Final_Answer_Loss_2      0.079 0.002  0.000    0.000  0.000  0.000 -0.011     0.000       0.000
+Final_Answer_Loss_28     0.064 0.001  0.000    0.000  0.000  0.000  0.000    -0.001      -0.008
+Final_Answer_Loss_6      0.021 0.001  0.000    0.000  0.000  0.000 -0.004     0.000       0.000
+Evidence_Gain_Loss_13    0.036 0.000  0.000    0.000  0.000  0.000  0.000     0.000      -0.003
+Evidence_Gain_Loss_16    0.021 0.000 -0.003    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_1      0.007 0.000  0.000    0.000  0.000  0.000 -0.002     0.000       0.000
+Evidence_Gain_Loss_28    0.021 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.002
+Evidence_Gain_Loss_4     0.021 0.000 -0.002    0.000  0.000  0.000  0.000     0.000      -0.000
+Evidence_Gain_Loss_18    0.014 0.000  0.000    0.000  0.000  0.000  0.000     0.002       0.000
+Evidence_Gain_Loss_3     0.036 0.000 -0.000    0.000  0.000  0.000 -0.001     0.000       0.000
+Total_IG                 0.007 0.000  0.000    0.000  0.000  0.000  0.000     0.001       0.000
+Final_Answer_Loss_4      0.007 0.000  0.001    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_7     0.007 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.001
+Evidence_Gain_Loss_25    0.007 0.000  0.000    0.000  0.000  0.000  0.000     0.001       0.000
+Evidence_Gain_Loss_27    0.014 0.000  0.000    0.000  0.000  0.000  0.001     0.000       0.000
+Evidence_Gain_Loss_11    0.007 0.000  0.000    0.000  0.000  0.000  0.000    -0.001       0.000
+Final_Answer_Loss_23     0.007 0.000  0.000    0.000  0.000  0.000  0.000    -0.001       0.000
+Evidence_Gain_Loss_19    0.007 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_5     0.007 0.000  0.000    0.000  0.000  0.000  0.000     0.000      -0.000
+Evidence_Gain_Loss_23    0.007 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_3      0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_18     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_20     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_15    0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_16     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_17     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_19     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_21     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_15     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_14     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_10     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_11     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_12     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_12    0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_13     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_7      0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_6     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_8     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_8      0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_9      0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_10    0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_9     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_17    0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_14    0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_26    0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_24    0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_24     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Final_Answer_Loss_22     0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_22    0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Top_3_IG_Ratio           0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
+Effective_Number         0.000 0.000  0.000    0.000  0.000  0.000  0.000     0.000       0.000
