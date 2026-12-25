@@ -1,0 +1,96 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 30, run 6
+features of the DP methods: Final_Answer_Loss, Evidence_Gain_Loss at each step 0-29, and the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+answer level: trained on one row per (question, answer), the average of its responses; scored on every response, with the confidence of its answer
+each benchmark of a held out group is scored on its own, and the group shows their mean
+trained methods: logistic regression, trained on every group but the one held out, fitted four ways:
+    standardize False / True, class weight none / balanced
+
+methods:
+    DP-Answer-AvgThenFeat     one row per answer: average the gains of its responses, then compute the IG features
+    DP-Answer-AvgThenFeat-L1  DP-Answer-AvgThenFeat with only the features an L1 fit on the training rows keeps
+    DP-Answer-FeatThenAvg     one row per answer: compute the IG features of each response, then average them
+    DP-Answer-FeatThenAvg-L1  DP-Answer-FeatThenAvg with only the features an L1 fit on the training rows keeps
+    Logit_Feat-Answer         one row per answer: the features of Logit_Feat-Response, averaged over its responses
+    SC-10                     untrained: share of the question's ten step 0 responses that gave this answer
+    SC-Budget                 untrained: share of the budget run's first 5 nv logged responses that gave this answer
+    Sum-Loss                  untrained: minus the summed loss
+    Mean-Loss                 untrained: minus the loss per token
+    Sum-Ent                   untrained: minus the summed entropy
+    Mean-Ent                  untrained: minus the entropy per token
+    Mean-Prob                 untrained: length normalized sequence probability
+
+held out groups:
+    mathematics                gsm8k, math500, aime
+    multiple choice knowledge  mmlu, mmlu_pro
+    gpqa                       gpqa
+    truthfulqa                 truthfulqa
+
+benchmarks:
+    gsm8k         1319 questions  13139 responses   76% right
+    math500        407 questions   3109 responses   97% right
+    aime           256 questions   1464 responses   77% right
+    gpqa           198 questions   1846 responses   34% right
+    mmlu           568 questions   5495 responses   49% right
+    mmlu_pro       527 questions   4664 responses   33% right
+    truthfulqa     684 questions   6803 responses   37% right
+
+self consistency confidence (SC-10), every benchmark pooled, nothing held out
+-----------------------------------------------------------------------------------------------------------------------------------
+Accuracy : 0.5895
+ROC : 0.8594
+ECE : 0.0494
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+MAIN AVERAGE of every method, over these 4 held out groups: mathematics, multiple choice knowledge, gpqa, truthfulqa
+trained methods shown unscaled with no class weight, the setting the paper reports
+
+target                   method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
+answer    DP-Answer-AvgThenFeat       False         none    0.676       0.012 0.187   0.007
+answer DP-Answer-AvgThenFeat-L1       False         none    0.672       0.012 0.182   0.006
+answer    DP-Answer-FeatThenAvg       False         none    0.550       0.011 0.218   0.006
+answer DP-Answer-FeatThenAvg-L1       False         none    0.562       0.011 0.222   0.006
+answer        Logit_Feat-Answer       False         none    0.630       0.010 0.196   0.006
+     -                    SC-10           -            -    0.747       0.010 0.162   0.009
+     -                SC-Budget           -            -    0.774       0.011 0.091   0.006
+     -                 Sum-Loss           -            -    0.634       0.011 0.339   0.007
+     -                Mean-Loss           -            -    0.613       0.011 0.153   0.009
+     -                  Sum-Ent           -            -    0.635       0.010 0.334   0.008
+     -                 Mean-Ent           -            -    0.613       0.011 0.169   0.009
+     -                Mean-Prob           -            -    0.616       0.011 0.233   0.006
+
+
+roc_auc of every method, per held out group:
+
+held_out                  mathematics  multiple choice knowledge  gpqa  truthfulqa
+method                                                                            
+DP-Answer-AvgThenFeat           0.788                      0.695 0.596       0.623
+DP-Answer-AvgThenFeat-L1        0.781                      0.689 0.595       0.623
+DP-Answer-FeatThenAvg           0.609                      0.506 0.534       0.551
+DP-Answer-FeatThenAvg-L1        0.628                      0.492 0.557       0.571
+Logit_Feat-Answer               0.652                      0.700 0.616       0.553
+SC-10                           0.906                      0.758 0.652       0.673
+SC-Budget                       0.914                      0.802 0.690       0.690
+Sum-Loss                        0.718                      0.644 0.590       0.582
+Mean-Loss                       0.668                      0.677 0.577       0.529
+Sum-Ent                         0.720                      0.652 0.589       0.579
+Mean-Ent                        0.671                      0.683 0.575       0.523
+Mean-Prob                       0.666                      0.675 0.573       0.549
+
+
+ece of every method, per held out group:
+
+held_out                  mathematics  multiple choice knowledge  gpqa  truthfulqa
+method                                                                            
+DP-Answer-AvgThenFeat           0.489                      0.073 0.104       0.081
+DP-Answer-AvgThenFeat-L1        0.495                      0.072 0.092       0.070
+DP-Answer-FeatThenAvg           0.671                      0.106 0.054       0.039
+DP-Answer-FeatThenAvg-L1        0.669                      0.109 0.058       0.054
+Logit_Feat-Answer               0.404                      0.146 0.119       0.116
+SC-10                           0.161                      0.125 0.158       0.203
+SC-Budget                       0.056                      0.078 0.088       0.142
+Sum-Loss                        0.184                      0.396 0.326       0.449
+Mean-Loss                       0.183                      0.097 0.214       0.118
+Sum-Ent                         0.179                      0.387 0.320       0.450
+Mean-Ent                        0.176                      0.110 0.269       0.123
+Mean-Prob                       0.125                      0.236 0.350       0.222

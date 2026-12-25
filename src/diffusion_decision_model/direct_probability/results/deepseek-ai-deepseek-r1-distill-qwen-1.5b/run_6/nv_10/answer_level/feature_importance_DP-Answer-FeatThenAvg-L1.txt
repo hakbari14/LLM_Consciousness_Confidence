@@ -1,0 +1,45 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 10, run 6
+features of the DP methods: Final_Answer_Loss, Evidence_Gain_Loss at each step 0-9, and the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+feature importance: L1 logistic regression (C = 0.03) on the scaled features of DP-Answer-FeatThenAvg-L1, in the 20 hold-out splits of each benchmark
+kept: the share of the fits that keep the feature; size: the mean absolute weight over the benchmarks
+a benchmark's column: its mean weight, above 0 where a larger value means more likely right
+features that move together share their weight, so a dropped feature is not a useless one
+
+features kept: gsm8k 7, math500 0, aime 1, gpqa 0, mmlu 3, mmlu_pro 3, truthfulqa 5
+
+benchmark                 kept  size  gsm8k  math500   aime  gpqa   mmlu  mmlu_pro  truthfulqa
+Final_Answer_Loss_0      0.279 0.062 -0.390    0.000  0.000 0.000 -0.000     0.000      -0.044
+Final_Answer_Loss_1      0.171 0.033 -0.004    0.000  0.000 0.000 -0.225     0.000       0.000
+Negative_IG_Ratio        0.293 0.032 -0.096    0.000  0.000 0.000 -0.001     0.000      -0.127
+Final_Answer_Loss_8      0.257 0.027 -0.157    0.000  0.000 0.000  0.000    -0.030       0.000
+Final_Answer_Loss_4      0.143 0.026 -0.181    0.000  0.000 0.000  0.000     0.000       0.000
+Final_Answer_Loss_9      0.279 0.023 -0.109    0.000  0.000 0.000  0.000     0.000      -0.049
+Evidence_Gain_Loss_1     0.157 0.019 -0.000    0.000  0.000 0.000  0.000     0.000      -0.136
+Final_Answer_Loss_6      0.186 0.018  0.000    0.000 -0.118 0.000 -0.007     0.000      -0.000
+Final_Answer_Loss_3      0.143 0.015 -0.102    0.000  0.000 0.000  0.000     0.000       0.000
+Min_IG                   0.143 0.009  0.000    0.000  0.000 0.000  0.002     0.064       0.000
+Early_IG                 0.071 0.002  0.000    0.000  0.000 0.000  0.000     0.000      -0.014
+Std_IG                   0.057 0.002  0.000    0.000  0.000 0.000 -0.000    -0.013       0.000
+Final_Answer_Loss_7      0.086 0.002 -0.002    0.000  0.000 0.000 -0.011     0.000       0.000
+Evidence_Gain_Loss_9     0.086 0.002  0.000    0.000  0.000 0.000  0.000    -0.003       0.009
+IG_Sign_Changes          0.121 0.002 -0.002    0.000  0.000 0.000 -0.009     0.000       0.000
+Final_Answer_Loss_5      0.029 0.001  0.000    0.000 -0.009 0.000  0.000     0.000       0.000
+Final_Answer_Loss_2      0.071 0.001 -0.005    0.000  0.000 0.000 -0.001    -0.001       0.000
+IG_Slope                 0.036 0.001  0.000    0.000  0.000 0.000  0.000     0.000       0.006
+IG_Autocorrelation_Lag_1 0.050 0.001  0.000    0.000  0.000 0.000  0.001     0.004       0.000
+Evidence_Gain_Loss_7     0.036 0.000  0.001    0.000  0.000 0.000  0.000     0.000      -0.001
+Linear_Fit_R2            0.014 0.000  0.000    0.000  0.000 0.000  0.002     0.000       0.000
+Evidence_Gain_Loss_6     0.021 0.000  0.000    0.000  0.000 0.000  0.002     0.000       0.000
+Evidence_Gain_Loss_4     0.029 0.000  0.000    0.000  0.000 0.000 -0.001     0.000       0.000
+Evidence_Gain_Loss_8     0.029 0.000  0.000    0.000  0.000 0.000  0.000     0.001       0.000
+Top_3_IG_Ratio           0.014 0.000  0.000    0.000  0.000 0.000  0.000    -0.001       0.000
+IG_Variance              0.007 0.000 -0.000    0.000  0.000 0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_5     0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_3     0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+Evidence_Gain_Loss_2     0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+Total_IG                 0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+Max_IG                   0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+IG_Entropy               0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+Effective_Number         0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+Middle_IG                0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+Late_IG                  0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000

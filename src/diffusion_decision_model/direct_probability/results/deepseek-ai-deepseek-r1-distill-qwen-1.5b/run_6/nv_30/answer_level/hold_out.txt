@@ -1,0 +1,56 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 30, run 6
+features of the DP methods: Final_Answer_Loss, Evidence_Gain_Loss at each step 0-29, and the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+answer level: trained on one row per (question, answer), the average of its responses; scored on every response, with the confidence of its answer
+hold-out: for each benchmark, trained on 80% of its questions, scored on the other 20%, mean of 20 random splits
+average: the mean over the benchmarks, each counted once; sd: its spread over the splits
+SC-10 needs ten responses per question and SC-Budget 5 nv: a reference at the response level, a rival at the answer level
+
+methods:
+    DP-Answer-AvgThenFeat     one row per answer: average the gains of its responses, then compute the IG features
+    DP-Answer-AvgThenFeat-L1  DP-Answer-AvgThenFeat with only the features an L1 fit on the training rows keeps
+    DP-Answer-FeatThenAvg     one row per answer: compute the IG features of each response, then average them
+    DP-Answer-FeatThenAvg-L1  DP-Answer-FeatThenAvg with only the features an L1 fit on the training rows keeps
+    Logit_Feat-Answer         one row per answer: the features of Logit_Feat-Response, averaged over its responses
+    SC-10                     untrained: share of the question's ten step 0 responses that gave this answer
+    SC-Budget                 untrained: share of the budget run's first 5 nv logged responses that gave this answer
+    Sum-Loss                  untrained: minus the summed loss
+    Mean-Loss                 untrained: minus the loss per token
+    Sum-Ent                   untrained: minus the summed entropy
+    Mean-Ent                  untrained: minus the entropy per token
+    Mean-Prob                 untrained: length normalized sequence probability
+
+
+roc_auc:
+
+benchmark                 average    sd  gsm8k  math500  aime  gpqa  mmlu  mmlu_pro  truthfulqa
+method                                                                                         
+DP-Answer-AvgThenFeat       0.716 0.027  0.866    0.594 0.881 0.556 0.681     0.746       0.685
+DP-Answer-AvgThenFeat-L1    0.727 0.020  0.860    0.711 0.906 0.547 0.659     0.726       0.681
+DP-Answer-FeatThenAvg       0.611 0.025  0.682    0.583 0.537 0.525 0.625     0.645       0.682
+DP-Answer-FeatThenAvg-L1    0.604 0.025  0.677    0.584 0.536 0.525 0.618     0.617       0.671
+Logit_Feat-Answer           0.681 0.019  0.802    0.583 0.786 0.593 0.673     0.730       0.600
+SC-10                       0.798 0.019  0.945    0.878 0.930 0.644 0.736     0.775       0.680
+SC-Budget                   0.824 0.021  0.960    0.852 0.953 0.703 0.767     0.833       0.697
+Sum-Loss                    0.668 0.018  0.783    0.650 0.788 0.589 0.647     0.635       0.582
+Mean-Loss                   0.646 0.026  0.757    0.572 0.747 0.570 0.645     0.707       0.527
+Sum-Ent                     0.670 0.018  0.788    0.651 0.784 0.589 0.653     0.645       0.579
+Mean-Ent                    0.647 0.026  0.768    0.566 0.746 0.568 0.648     0.715       0.519
+Mean-Prob                   0.647 0.025  0.755    0.563 0.748 0.566 0.647     0.702       0.547
+
+
+ece:
+
+benchmark                 average    sd  gsm8k  math500  aime  gpqa  mmlu  mmlu_pro  truthfulqa
+method                                                                                         
+DP-Answer-AvgThenFeat       0.102 0.007  0.111    0.059 0.127 0.148 0.084     0.101       0.086
+DP-Answer-AvgThenFeat-L1    0.104 0.008  0.121    0.057 0.125 0.139 0.096     0.106       0.088
+DP-Answer-FeatThenAvg       0.170 0.007  0.290    0.058 0.329 0.158 0.124     0.133       0.099
+DP-Answer-FeatThenAvg-L1    0.174 0.008  0.295    0.057 0.328 0.157 0.145     0.137       0.101
+Logit_Feat-Answer           0.156 0.009  0.240    0.068 0.276 0.128 0.134     0.142       0.105
+SC-10                       0.160 0.012  0.072    0.208 0.214 0.173 0.132     0.129       0.192
+SC-Budget                   0.094 0.009  0.060    0.051 0.091 0.127 0.107     0.083       0.142
+Sum-Loss                    0.299 0.010  0.200    0.277 0.123 0.311 0.321     0.418       0.444
+Mean-Loss                   0.176 0.010  0.072    0.349 0.173 0.239 0.133     0.117       0.151
+Sum-Ent                     0.296 0.010  0.201    0.277 0.125 0.307 0.310     0.413       0.441
+Mean-Ent                    0.179 0.014  0.068    0.348 0.169 0.255 0.103     0.152       0.155
+Mean-Prob                   0.213 0.007  0.137    0.159 0.128 0.357 0.167     0.323       0.216

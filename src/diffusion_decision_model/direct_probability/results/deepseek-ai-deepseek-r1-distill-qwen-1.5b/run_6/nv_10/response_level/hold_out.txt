@@ -1,0 +1,53 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 10, run 6
+features of the DP methods: Final_Answer_Loss, Evidence_Gain_Loss at each step 0-9, and the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+response level: trained and scored on one row per response, with its own features
+hold-out: for each benchmark, trained on 80% of its questions, scored on the other 20%, mean of 20 random splits
+average: the mean over the benchmarks, each counted once; sd: its spread over the splits
+SC-10 needs ten responses per question and SC-Budget 5 nv: a reference at the response level, a rival at the answer level
+
+methods:
+    DP-Response               one row per response, with its own features
+    DP-Response-L1            DP-Response with only the features an L1 fit on the training rows keeps
+    DP-Response+CompletionRep DP-Response and Representation_Score, the chance of being right read from the completion's last layer representation
+    Logit_Feat-Response       one row per response: its loss, sequence probability, length normalized probability, entropy, mean entropy
+    SC-10                     untrained: share of the question's ten step 0 responses that gave this answer
+    SC-Budget                 untrained: share of the budget run's first 5 nv logged responses that gave this answer
+    Sum-Loss                  untrained: minus the summed loss
+    Mean-Loss                 untrained: minus the loss per token
+    Sum-Ent                   untrained: minus the summed entropy
+    Mean-Ent                  untrained: minus the entropy per token
+    Mean-Prob                 untrained: length normalized sequence probability
+
+
+roc_auc:
+
+benchmark                  average    sd  gsm8k  math500  aime  gpqa  mmlu  mmlu_pro  truthfulqa
+method                                                                                          
+DP-Response                  0.604 0.021  0.661    0.568 0.670 0.468 0.617     0.622       0.619
+DP-Response-L1               0.606 0.021  0.660    0.595 0.658 0.480 0.614     0.613       0.622
+DP-Response+CompletionRep    0.646 0.019  0.758    0.560 0.730 0.493 0.622     0.656       0.702
+Logit_Feat-Response          0.658 0.018  0.781    0.452 0.802 0.594 0.669     0.729       0.575
+SC-10                        0.796 0.024  0.949    0.815 0.965 0.632 0.749     0.781       0.679
+SC-Budget                    0.832 0.017  0.961    0.882 0.976 0.695 0.776     0.833       0.702
+Sum-Loss                     0.639 0.018  0.763    0.543 0.796 0.546 0.630     0.631       0.563
+Mean-Loss                    0.634 0.026  0.724    0.500 0.750 0.608 0.634     0.713       0.511
+Sum-Ent                      0.642 0.018  0.773    0.543 0.796 0.545 0.636     0.639       0.564
+Mean-Ent                     0.638 0.025  0.740    0.499 0.749 0.606 0.642     0.719       0.511
+Mean-Prob                    0.636 0.025  0.723    0.494 0.752 0.605 0.635     0.711       0.530
+
+
+ece:
+
+benchmark                  average    sd  gsm8k  math500  aime  gpqa  mmlu  mmlu_pro  truthfulqa
+method                                                                                          
+DP-Response                  0.055 0.006  0.032    0.029 0.069 0.092 0.058     0.056       0.048
+DP-Response-L1               0.056 0.006  0.034    0.031 0.073 0.081 0.065     0.060       0.049
+DP-Response+CompletionRep    0.057 0.005  0.032    0.029 0.083 0.087 0.060     0.057       0.049
+Logit_Feat-Response          0.053 0.005  0.030    0.032 0.070 0.086 0.048     0.064       0.042
+SC-10                        0.168 0.012  0.078    0.213 0.220 0.189 0.140     0.129       0.203
+SC-Budget                    0.099 0.007  0.065    0.053 0.092 0.129 0.108     0.095       0.150
+Sum-Loss                     0.302 0.011  0.215    0.272 0.089 0.318 0.323     0.432       0.463
+Mean-Loss                    0.170 0.018  0.047    0.373 0.174 0.193 0.100     0.139       0.161
+Sum-Ent                      0.301 0.011  0.214    0.278 0.092 0.316 0.315     0.432       0.459
+Mean-Ent                     0.174 0.018  0.049    0.371 0.179 0.208 0.077     0.170       0.166
+Mean-Prob                    0.209 0.009  0.135    0.151 0.114 0.349 0.157     0.325       0.229
