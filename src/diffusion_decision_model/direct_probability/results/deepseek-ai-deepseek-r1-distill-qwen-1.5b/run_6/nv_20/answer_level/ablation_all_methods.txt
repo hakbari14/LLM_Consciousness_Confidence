@@ -46,10 +46,10 @@ MAIN AVERAGE of every method, over these 4 held out groups: mathematics, multipl
 trained methods shown unscaled with no class weight, the setting the paper reports
 
 target                   method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
-answer    DP-Answer-AvgThenFeat       False         none    0.681       0.011 0.195   0.006
-answer DP-Answer-AvgThenFeat-L1       False         none    0.676       0.011 0.198   0.006
-answer    DP-Answer-FeatThenAvg       False         none    0.547       0.011 0.218   0.006
-answer DP-Answer-FeatThenAvg-L1       False         none    0.543       0.010 0.224   0.006
+answer    DP-Answer-AvgThenFeat       False         none    0.680       0.011 0.188   0.006
+answer DP-Answer-AvgThenFeat-L1       False         none    0.675       0.011 0.193   0.006
+answer    DP-Answer-FeatThenAvg       False         none    0.547       0.012 0.213   0.006
+answer DP-Answer-FeatThenAvg-L1       False         none    0.543       0.011 0.209   0.007
 answer        Logit_Feat-Answer       False         none    0.616       0.009 0.193   0.006
      -                    SC-10           -            -    0.754       0.011 0.162   0.009
      -                SC-Budget           -            -    0.782       0.010 0.091   0.007
@@ -64,10 +64,10 @@ roc_auc of every method, per held out group:
 
 held_out                  mathematics  multiple choice knowledge  gpqa  truthfulqa
 method                                                                            
-DP-Answer-AvgThenFeat           0.820                      0.665 0.619       0.620
-DP-Answer-AvgThenFeat-L1        0.818                      0.651 0.611       0.621
-DP-Answer-FeatThenAvg           0.611                      0.503 0.535       0.540
-DP-Answer-FeatThenAvg-L1        0.619                      0.480 0.548       0.527
+DP-Answer-AvgThenFeat           0.813                      0.666 0.620       0.622
+DP-Answer-AvgThenFeat-L1        0.815                      0.652 0.614       0.622
+DP-Answer-FeatThenAvg           0.543                      0.570 0.534       0.540
+DP-Answer-FeatThenAvg-L1        0.549                      0.540 0.544       0.538
 Logit_Feat-Answer               0.575                      0.707 0.621       0.561
 SC-10                           0.907                      0.762 0.662       0.686
 SC-Budget                       0.924                      0.803 0.698       0.701
@@ -82,10 +82,10 @@ ece of every method, per held out group:
 
 held_out                  mathematics  multiple choice knowledge  gpqa  truthfulqa
 method                                                                            
-DP-Answer-AvgThenFeat           0.545                      0.097 0.067       0.071
-DP-Answer-AvgThenFeat-L1        0.575                      0.091 0.061       0.066
-DP-Answer-FeatThenAvg           0.687                      0.105 0.048       0.032
-DP-Answer-FeatThenAvg-L1        0.676                      0.108 0.070       0.044
+DP-Answer-AvgThenFeat           0.533                      0.093 0.055       0.070
+DP-Answer-AvgThenFeat-L1        0.568                      0.090 0.055       0.057
+DP-Answer-FeatThenAvg           0.662                      0.095 0.064       0.032
+DP-Answer-FeatThenAvg-L1        0.657                      0.093 0.041       0.045
 Logit_Feat-Answer               0.362                      0.149 0.154       0.109
 SC-10                           0.163                      0.130 0.154       0.199
 SC-Budget                       0.056                      0.079 0.088       0.142

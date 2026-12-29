@@ -1,0 +1,85 @@
+[DP-Answer-AvgThenFeat]
+                 feature       mean_coefficient  model_count
+                  Std_IG    -1.2703790053673583          140
+        Effective_Number    -0.7491536744052846          140
+                  Max_IG    -0.7119104394840109          140
+             IG_Variance     0.6560785125461226          140
+          Top_3_IG_Ratio    -0.3519487568765572          140
+                IG_Slope     0.3097794222745416          140
+       Negative_IG_Ratio    -0.2312245824426114          140
+         IG_Sign_Changes    -0.1844151087010124          140
+                  Min_IG     0.1390521394245329          140
+              IG_Entropy   -0.09681974561182591          140
+           Linear_Fit_R2    0.08776380050737953          140
+                Total_IG    0.07528060576121426          140
+                 Mean_IG     0.0752806057612109          140
+                Early_IG   0.039879637891185885          140
+               Middle_IG    0.03241879332718231          140
+IG_Autocorrelation_Lag_1    0.02445466879494501          140
+                 Late_IG -0.0009003743289757616          140
+
+[DP-Answer-AvgThenFeat-L1]
+                 feature      mean_coefficient  model_count
+                  Std_IG   -0.6216926858217495          140
+                  Max_IG   -0.2785005723406614          140
+       Negative_IG_Ratio  -0.18744557252182883          140
+         IG_Sign_Changes  -0.17811160733512427          140
+                IG_Slope   0.16509135159054056          140
+                  Min_IG    0.1559232272071279          140
+           Linear_Fit_R2   0.14174056805955698          140
+                Total_IG   0.09886184545617405          140
+        Effective_Number  -0.05715235358853228          140
+               Middle_IG   0.03598147648694805          140
+IG_Autocorrelation_Lag_1   0.03591905295998099          140
+          Top_3_IG_Ratio -0.031116153740384116          140
+                Early_IG -0.015372874612324864          140
+                 Late_IG  0.007728235983879109          140
+              IG_Entropy -0.004894631184267689          140
+             IG_Variance 0.0019018797854764584          140
+
+[DP-Answer-FeatThenAvg]
+                 feature      mean_coefficient  model_count
+                  Std_IG   -0.8413396188153738          140
+             IG_Variance    0.3341983142026168          140
+          Top_3_IG_Ratio   0.20919118529828745          140
+                  Min_IG  -0.11915565883651537          140
+       Negative_IG_Ratio  -0.09885974737516066          140
+                 Late_IG   -0.0698811366065735          140
+                  Max_IG   0.06708819275333498          140
+                Early_IG  0.045782451987289134          140
+                 Mean_IG -0.034153043559054845          140
+                Total_IG  -0.03415304355904938          140
+        Effective_Number  -0.02862313398635631          140
+               Middle_IG -0.021673147696315592          140
+         IG_Sign_Changes -0.020253984536907473          140
+IG_Autocorrelation_Lag_1  0.018437933792105118          140
+                IG_Slope  0.013975110241877165          140
+           Linear_Fit_R2  -0.00568779547141818          140
+              IG_Entropy -0.003553670808323187          140
+
+[DP-Answer-FeatThenAvg-L1]
+                 feature      mean_coefficient  model_count
+                  Std_IG   -0.2837544756979677          140
+                  Max_IG   0.11918427632663886          140
+       Negative_IG_Ratio  -0.09960751790013107          140
+                Total_IG  -0.08609309079015974          140
+             IG_Variance   0.07269898500064681          140
+              IG_Entropy   0.05605089693704307          140
+                 Late_IG -0.053522990818138716          140
+          Top_3_IG_Ratio  0.051118198382167586          140
+                Early_IG    0.0310889279334777          140
+IG_Autocorrelation_Lag_1  0.029315515111597357          140
+        Effective_Number  0.028220399285872222          140
+                IG_Slope -0.016910032129532293          140
+                  Min_IG  0.013792994893929895          140
+               Middle_IG -0.012262657139878626          140
+           Linear_Fit_R2  -0.00611592062824558          140
+         IG_Sign_Changes -0.003361531537369011          140
+
+[Logit_Feat-Answer]
+                               feature      mean_coefficient  model_count
+                          Mean_Entropy   -0.2725713108999467          140
+                  Sequence_Probability  -0.15057392110815476          140
+                               Entropy  -0.09650099352941546          140
+Length_Normalized_Sequence_Probability   0.07493942648649055          140
+                       Completion_Loss -0.008297398664357239          140

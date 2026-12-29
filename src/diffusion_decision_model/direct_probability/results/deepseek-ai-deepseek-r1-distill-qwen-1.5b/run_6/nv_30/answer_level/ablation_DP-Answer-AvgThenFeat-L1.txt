@@ -36,10 +36,10 @@ held out as a domain: mathematics
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-gsm8k,math500,aime    answer DP-Answer-AvgThenFeat-L1    False      none   ok   5795 17712     3566   0.781   0.030     0.495   0.007
-gsm8k,math500,aime    answer DP-Answer-AvgThenFeat-L1    False  balanced   ok   5795 17712     3566   0.777   0.030     0.290   0.007
-gsm8k,math500,aime    answer DP-Answer-AvgThenFeat-L1     True      none   ok   5795 17712     3566   0.781   0.029     0.493   0.007
-gsm8k,math500,aime    answer DP-Answer-AvgThenFeat-L1     True  balanced   ok   5795 17712     3566   0.777   0.030     0.285   0.007
+gsm8k,math500,aime    answer DP-Answer-AvgThenFeat-L1    False      none   ok   5795 17712     3566   0.777   0.029     0.491   0.007
+gsm8k,math500,aime    answer DP-Answer-AvgThenFeat-L1    False  balanced   ok   5795 17712     3566   0.774   0.029     0.283   0.006
+gsm8k,math500,aime    answer DP-Answer-AvgThenFeat-L1     True      none   ok   5795 17712     3566   0.776   0.028     0.487   0.007
+gsm8k,math500,aime    answer DP-Answer-AvgThenFeat-L1     True  balanced   ok   5795 17712     3566   0.773   0.028     0.276   0.007
 gsm8k,math500,aime         - SC-10                           -         -   ok      0 17712     3566   0.906   0.023     0.161   0.007
 gsm8k,math500,aime         - SC-Budget                       -         -   ok      0 17712     3566   0.914   0.023     0.056   0.005
 gsm8k,math500,aime         - Sum-Loss                        -         -   ok      0 17712     3566   0.718   0.028     0.184   0.012
@@ -57,10 +57,10 @@ held out as a domain: multiple choice knowledge
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-mmlu,mmlu_pro         answer DP-Answer-AvgThenFeat-L1    False      none   ok   6562 10159     4241   0.689   0.011     0.072   0.008
-mmlu,mmlu_pro         answer DP-Answer-AvgThenFeat-L1    False  balanced   ok   6562 10159     4241   0.689   0.011     0.123   0.009
-mmlu,mmlu_pro         answer DP-Answer-AvgThenFeat-L1     True      none   ok   6562 10159     4241   0.690   0.011     0.076   0.008
-mmlu,mmlu_pro         answer DP-Answer-AvgThenFeat-L1     True  balanced   ok   6562 10159     4241   0.690   0.011     0.123   0.009
+mmlu,mmlu_pro         answer DP-Answer-AvgThenFeat-L1    False      none   ok   6562 10159     4241   0.687   0.011     0.075   0.008
+mmlu,mmlu_pro         answer DP-Answer-AvgThenFeat-L1    False  balanced   ok   6562 10159     4241   0.687   0.011     0.127   0.009
+mmlu,mmlu_pro         answer DP-Answer-AvgThenFeat-L1     True      none   ok   6562 10159     4241   0.688   0.011     0.075   0.008
+mmlu,mmlu_pro         answer DP-Answer-AvgThenFeat-L1     True  balanced   ok   6562 10159     4241   0.688   0.011     0.127   0.009
 mmlu,mmlu_pro              - SC-10                           -         -   ok      0 10159     4241   0.758   0.010     0.125   0.011
 mmlu,mmlu_pro              - SC-Budget                       -         -   ok      0 10159     4241   0.802   0.009     0.078   0.009
 mmlu,mmlu_pro              - Sum-Loss                        -         -   ok      0 10159     4241   0.644   0.011     0.396   0.012
@@ -75,10 +75,10 @@ mmlu,mmlu_pro              - Mean-Prob                       -         -   ok   
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-gpqa                  answer DP-Answer-AvgThenFeat-L1    False      none   ok   9259  1846      631   0.595   0.034     0.092   0.016
-gpqa                  answer DP-Answer-AvgThenFeat-L1    False  balanced   ok   9259  1846      631   0.597   0.034     0.170   0.019
-gpqa                  answer DP-Answer-AvgThenFeat-L1     True      none   ok   9259  1846      631   0.597   0.034     0.091   0.019
-gpqa                  answer DP-Answer-AvgThenFeat-L1     True  balanced   ok   9259  1846      631   0.598   0.034     0.168   0.019
+gpqa                  answer DP-Answer-AvgThenFeat-L1    False      none   ok   9259  1846      631   0.596   0.034     0.081   0.020
+gpqa                  answer DP-Answer-AvgThenFeat-L1    False  balanced   ok   9259  1846      631   0.597   0.034     0.165   0.018
+gpqa                  answer DP-Answer-AvgThenFeat-L1     True      none   ok   9259  1846      631   0.598   0.034     0.085   0.017
+gpqa                  answer DP-Answer-AvgThenFeat-L1     True  balanced   ok   9259  1846      631   0.599   0.034     0.167   0.018
 gpqa                       - SC-10                           -         -   ok      0  1846      631   0.652   0.029     0.158   0.032
 gpqa                       - SC-Budget                       -         -   ok      0  1846      631   0.690   0.031     0.088   0.020
 gpqa                       - Sum-Loss                        -         -   ok      0  1846      631   0.590   0.025     0.326   0.019
@@ -93,10 +93,10 @@ gpqa                       - Mean-Prob                       -         -   ok   
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-truthfulqa            answer DP-Answer-AvgThenFeat-L1    False      none   ok   7982  6803     2509   0.623   0.018     0.070   0.011
-truthfulqa            answer DP-Answer-AvgThenFeat-L1    False  balanced   ok   7982  6803     2509   0.626   0.018     0.177   0.011
-truthfulqa            answer DP-Answer-AvgThenFeat-L1     True      none   ok   7982  6803     2509   0.627   0.018     0.069   0.012
-truthfulqa            answer DP-Answer-AvgThenFeat-L1     True  balanced   ok   7982  6803     2509   0.630   0.018     0.178   0.011
+truthfulqa            answer DP-Answer-AvgThenFeat-L1    False      none   ok   7982  6803     2509   0.625   0.018     0.071   0.012
+truthfulqa            answer DP-Answer-AvgThenFeat-L1    False  balanced   ok   7982  6803     2509   0.628   0.018     0.181   0.011
+truthfulqa            answer DP-Answer-AvgThenFeat-L1     True      none   ok   7982  6803     2509   0.629   0.018     0.070   0.011
+truthfulqa            answer DP-Answer-AvgThenFeat-L1     True  balanced   ok   7982  6803     2509   0.631   0.018     0.183   0.011
 truthfulqa                 - SC-10                           -         -   ok      0  6803     2509   0.673   0.014     0.203   0.014
 truthfulqa                 - SC-Budget                       -         -   ok      0  6803     2509   0.690   0.016     0.142   0.013
 truthfulqa                 - Sum-Loss                        -         -   ok      0  6803     2509   0.582   0.016     0.449   0.015
@@ -112,10 +112,10 @@ every benchmark counted exactly once, the domains held out together,
 and only groups carrying at least 30 of the rarer class
 
 target                   method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
-answer DP-Answer-AvgThenFeat-L1       False         none    0.672       0.012 0.182   0.006
-answer DP-Answer-AvgThenFeat-L1       False     balanced    0.672       0.012 0.190   0.006
-answer DP-Answer-AvgThenFeat-L1        True         none    0.674       0.012 0.182   0.006
-answer DP-Answer-AvgThenFeat-L1        True     balanced    0.674       0.012 0.188   0.006
+answer DP-Answer-AvgThenFeat-L1       False         none    0.672       0.012 0.179   0.006
+answer DP-Answer-AvgThenFeat-L1       False     balanced    0.671       0.012 0.189   0.006
+answer DP-Answer-AvgThenFeat-L1        True         none    0.673       0.012 0.179   0.006
+answer DP-Answer-AvgThenFeat-L1        True     balanced    0.673       0.012 0.188   0.006
      -                    SC-10           -            -    0.747       0.010 0.162   0.009
      -                SC-Budget           -            -    0.774       0.011 0.091   0.006
      -                 Sum-Loss           -            -    0.634       0.011 0.339   0.007

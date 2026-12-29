@@ -36,10 +36,10 @@ held out as a domain: mathematics
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-gsm8k,math500,aime  response DP-Response-L1              False      none   ok  18853 17643     3615   0.591   0.020     0.600   0.008
-gsm8k,math500,aime  response DP-Response-L1              False  balanced   ok  18853 17643     3615   0.592   0.020     0.516   0.008
-gsm8k,math500,aime  response DP-Response-L1               True      none   ok  18853 17643     3615   0.587   0.019     0.593   0.008
-gsm8k,math500,aime  response DP-Response-L1               True  balanced   ok  18853 17643     3615   0.586   0.019     0.507   0.008
+gsm8k,math500,aime  response DP-Response-L1              False      none   ok  18853 17643     3615   0.520   0.020     0.581   0.009
+gsm8k,math500,aime  response DP-Response-L1              False  balanced   ok  18853 17643     3615   0.519   0.020     0.492   0.009
+gsm8k,math500,aime  response DP-Response-L1               True      none   ok  18853 17643     3615   0.513   0.020     0.579   0.009
+gsm8k,math500,aime  response DP-Response-L1               True  balanced   ok  18853 17643     3615   0.514   0.020     0.489   0.009
 gsm8k,math500,aime         - SC-10                           -         -   ok      0 17643     3615   0.899   0.022     0.167   0.009
 gsm8k,math500,aime         - SC-Budget                       -         -   ok      0 17642     3614   0.917   0.020     0.058   0.007
 gsm8k,math500,aime         - Sum-Loss                        -         -   ok      0 17643     3615   0.701   0.016     0.177   0.006
@@ -57,10 +57,10 @@ held out as a domain: multiple choice knowledge
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-mmlu,mmlu_pro       response DP-Response-L1              False      none   ok  26321 10175     4251   0.464   0.011     0.201   0.010
-mmlu,mmlu_pro       response DP-Response-L1              False  balanced   ok  26321 10175     4251   0.462   0.011     0.140   0.008
-mmlu,mmlu_pro       response DP-Response-L1               True      none   ok  26321 10175     4251   0.463   0.011     0.201   0.010
-mmlu,mmlu_pro       response DP-Response-L1               True  balanced   ok  26321 10175     4251   0.460   0.011     0.142   0.008
+mmlu,mmlu_pro       response DP-Response-L1              False      none   ok  26321 10175     4251   0.473   0.011     0.189   0.010
+mmlu,mmlu_pro       response DP-Response-L1              False  balanced   ok  26321 10175     4251   0.474   0.011     0.132   0.008
+mmlu,mmlu_pro       response DP-Response-L1               True      none   ok  26321 10175     4251   0.475   0.011     0.188   0.010
+mmlu,mmlu_pro       response DP-Response-L1               True  balanced   ok  26321 10175     4251   0.472   0.011     0.133   0.008
 mmlu,mmlu_pro              - SC-10                           -         -   ok      0 10175     4251   0.765   0.009     0.128   0.012
 mmlu,mmlu_pro              - SC-Budget                       -         -   ok      0 10175     4251   0.805   0.009     0.080   0.008
 mmlu,mmlu_pro              - Sum-Loss                        -         -   ok      0 10175     4251   0.634   0.009     0.398   0.010
@@ -75,10 +75,10 @@ mmlu,mmlu_pro              - Mean-Prob                       -         -   ok   
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-gpqa                response DP-Response-L1              False      none   ok  34630  1866      649   0.499   0.017     0.162   0.018
-gpqa                response DP-Response-L1              False  balanced   ok  34630  1866      649   0.501   0.017     0.069   0.014
-gpqa                response DP-Response-L1               True      none   ok  34630  1866      649   0.499   0.017     0.162   0.018
-gpqa                response DP-Response-L1               True  balanced   ok  34630  1866      649   0.500   0.017     0.067   0.013
+gpqa                response DP-Response-L1              False      none   ok  34630  1866      649   0.499   0.016     0.163   0.018
+gpqa                response DP-Response-L1              False  balanced   ok  34630  1866      649   0.501   0.017     0.068   0.014
+gpqa                response DP-Response-L1               True      none   ok  34630  1866      649   0.499   0.017     0.163   0.018
+gpqa                response DP-Response-L1               True  balanced   ok  34630  1866      649   0.500   0.017     0.071   0.014
 gpqa                       - SC-10                           -         -   ok      0  1866      649   0.643   0.030     0.164   0.027
 gpqa                       - SC-Budget                       -         -   ok      0  1866      649   0.687   0.029     0.100   0.020
 gpqa                       - Sum-Loss                        -         -   ok      0  1866      649   0.557   0.020     0.352   0.024
@@ -93,10 +93,10 @@ gpqa                       - Mean-Prob                       -         -   ok   
 ===================================================================================================================================
 held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
 -----------------------------------------------------------------------------------------------------------------------------------
-truthfulqa          response DP-Response-L1              False      none   ok  29684  6812     2445   0.484   0.011     0.196   0.012
-truthfulqa          response DP-Response-L1              False  balanced   ok  29684  6812     2445   0.486   0.011     0.073   0.008
-truthfulqa          response DP-Response-L1               True      none   ok  29684  6812     2445   0.485   0.011     0.195   0.012
-truthfulqa          response DP-Response-L1               True  balanced   ok  29684  6812     2445   0.487   0.011     0.073   0.008
+truthfulqa          response DP-Response-L1              False      none   ok  29684  6812     2445   0.486   0.011     0.193   0.012
+truthfulqa          response DP-Response-L1              False  balanced   ok  29684  6812     2445   0.487   0.011     0.071   0.008
+truthfulqa          response DP-Response-L1               True      none   ok  29684  6812     2445   0.486   0.011     0.193   0.012
+truthfulqa          response DP-Response-L1               True  balanced   ok  29684  6812     2445   0.488   0.011     0.072   0.008
 truthfulqa                 - SC-10                           -         -   ok      0  6812     2445   0.672   0.016     0.208   0.017
 truthfulqa                 - SC-Budget                       -         -   ok      0  6812     2445   0.693   0.015     0.147   0.013
 truthfulqa                 - Sum-Loss                        -         -   ok      0  6812     2445   0.565   0.011     0.471   0.013
@@ -112,10 +112,10 @@ every benchmark counted exactly once, the domains held out together,
 and only groups carrying at least 30 of the rarer class
 
   target         method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
-response DP-Response-L1       False         none    0.509       0.008 0.290   0.006
-response DP-Response-L1       False     balanced    0.510       0.008 0.200   0.005
-response DP-Response-L1        True         none    0.509       0.008 0.288   0.006
-response DP-Response-L1        True     balanced    0.508       0.008 0.197   0.005
+response DP-Response-L1       False         none    0.494       0.008 0.282   0.006
+response DP-Response-L1       False     balanced    0.495       0.008 0.191   0.005
+response DP-Response-L1        True         none    0.493       0.008 0.281   0.006
+response DP-Response-L1        True     balanced    0.493       0.008 0.191   0.005
        -          SC-10           -            -    0.745       0.010 0.167   0.009
        -      SC-Budget           -            -    0.776       0.010 0.096   0.007
        -       Sum-Loss           -            -    0.614       0.007 0.350   0.007

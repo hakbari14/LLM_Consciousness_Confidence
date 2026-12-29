@@ -33,6 +33,7 @@ feature_importance_{method}.txt lists those weights.
 
 import sys
 import json
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
@@ -58,7 +59,7 @@ HOLD_OUT_SPLITS = 20
 L1_C = 0.03
 JOBS = 40
 
-EVIDENCE_COLUMNS = ['Final_Answer_Loss', 'Evidence_Gain_Loss']
+EVIDENCE_COLUMNS = ['Final_Answer_Loss_Temperature_Normalized', 'Evidence_Gain_Loss_Temperature_Normalized']
 EVIDENCE_FEATURES = [f'{name}_{step}' for step in range(NUMBER_OF_EVIDENCE) for name in EVIDENCE_COLUMNS]
 IG_FEATURES = ['Total_IG', 'Mean_IG', 'Std_IG', 'Max_IG', 'Min_IG', 'IG_Entropy', 'Effective_Number', 'Top_3_IG_Ratio',
                'Early_IG', 'Middle_IG', 'Late_IG', 'IG_Slope', 'IG_Variance', 'Negative_IG_Ratio', 'IG_Sign_Changes',
@@ -70,7 +71,7 @@ COPIES = ['Mean_IG', 'Evidence_Gain_Loss_0']
 # The mean last layer hidden state of the completion.
 REPRESENTATION = [f'Representation_{index}' for index in range(1536)]
 
-DP_FEATURES = EVIDENCE_FEATURES + IG_FEATURES
+DP_FEATURES = IG_FEATURES
 L1_FEATURES = [name for name in DP_FEATURES if name not in COPIES]
 
 FEATURE_SETS = {'DP-Answer-AvgThenFeat': DP_FEATURES,
@@ -222,7 +223,7 @@ def held_out_group(level, tables, held_out, group):
 def hold_out(level, tables, split):
     """One random split of one benchmark's questions: the (ROC, ECE) of the level's methods on the
     20%, and the weights of the L1 methods.  The features are scaled, so that the weights compare."""
-    scores, weights = [], {}
+    scores, weights, coefficients = [], {}, {}
     for method in METHODS[level]:
         train, test = rows_of(method, level, *tables)
         [(kept, _)] = GroupShuffleSplit(1, test_size=0.2, random_state=split).split(train, groups=train['Sample_ID'])
@@ -233,13 +234,31 @@ def hold_out(level, tables, split):
         else:
             if method.endswith('+CompletionRep'):
                 train, test = with_representation_score(train, test, train['Sample_ID'])
-            confidence, _ = fit_and_predict(train, test, chosen_columns(train, method), True, None)
+            confidence, _, coef = fit_and_predict(
+                train, test, chosen_columns(train, method), True, None, return_coefficients=True)
+            # Zero for omitted candidates. Features outside this method are excluded from its vote.
+            coefficients[method] = coef.reindex(FEATURE_SETS[method], fill_value=0.0)
         if method.endswith('-L1'):
             weights[method] = l1_weights(train, FEATURE_SETS[method])
         known = ~np.isnan(confidence)
         roc, ece = metrics(test['label'].to_numpy()[known], confidence[known])
         scores.append({'benchmark': test['benchmark'].iloc[0], 'split': split, 'method': method, 'roc_auc': roc, 'ece': ece})
-    return scores, weights
+    return scores, weights, coefficients
+
+
+def write_feature_means(level, coefficients):
+    """Average standardized final coefficients separately for each hold-out method."""
+    sections = []
+    for method, values in coefficients.items():
+        fits = pd.DataFrame(values)
+        report = pd.DataFrame({'mean_coefficient': fits.mean(), 'model_count': fits.count()})
+        report = report.sort_values('mean_coefficient', key=abs, ascending=False, kind='stable')
+        table = report.rename_axis('feature').reset_index().to_string(index=False, float_format=str)
+        sections.append(f'[{method}]\n{table}')
+    directory = Path(OUT_DIRECTORY) / f"{level}_level"
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / 'hold_out_feature_means.txt').open('w', encoding='utf-8') as output:
+        output.write('\n\n'.join(sections) + '\n')
 
 
 def write_hold_out(level, scores):
@@ -285,7 +304,12 @@ if __name__ == '__main__':
                       METHODS[level], f'{OUT_DIRECTORY}/{level}_level', 'response')
 
         results = Parallel(JOBS)(delayed(hold_out)(level, loaded[benchmark], split) for benchmark, split in splits)
-        write_hold_out(level, pd.DataFrame([score for scores, _ in results for score in scores]))
+        write_hold_out(level, pd.DataFrame([score for scores, _, _ in results for score in scores]))
+        level_coefficients = {}
+        for _, _, coefficients in results:
+            for method, values in coefficients.items():
+                level_coefficients.setdefault(method, []).append(values)
+        write_feature_means(level, level_coefficients)
         for method in results[0][1]:
-            write_feature_importance(level, method, pd.DataFrame([weights[method] for _, weights in results]).assign(
+            write_feature_importance(level, method, pd.DataFrame([weights[method] for _, weights, _ in results]).assign(
                 benchmark=[BENCHMARKS[benchmark] for benchmark, _ in splits]))

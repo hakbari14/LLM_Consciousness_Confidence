@@ -45,9 +45,9 @@ MAIN AVERAGE of every method, over these 4 held out groups: mathematics, multipl
 trained methods shown unscaled with no class weight, the setting the paper reports
 
   target                    method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
-response               DP-Response       False         none    0.524       0.009 0.277   0.006
-response            DP-Response-L1       False         none    0.525       0.009 0.278   0.006
-response DP-Response+CompletionRep       False         none    0.542       0.009 0.248   0.005
+response               DP-Response       False         none    0.515       0.009 0.267   0.006
+response            DP-Response-L1       False         none    0.515       0.009 0.269   0.006
+response DP-Response+CompletionRep       False         none    0.534       0.009 0.236   0.006
 response       Logit_Feat-Response       False         none    0.621       0.009 0.107   0.005
        -                     SC-10           -            -    0.747       0.010 0.162   0.009
        -                 SC-Budget           -            -    0.774       0.011 0.091   0.006
@@ -62,9 +62,9 @@ roc_auc of every method, per held out group:
 
 held_out                   mathematics  multiple choice knowledge  gpqa  truthfulqa
 method                                                                             
-DP-Response                      0.605                      0.475 0.511       0.506
-DP-Response-L1                   0.610                      0.477 0.511       0.503
-DP-Response+CompletionRep        0.620                      0.494 0.560       0.493
+DP-Response                      0.564                      0.480 0.514       0.502
+DP-Response-L1                   0.571                      0.478 0.510       0.502
+DP-Response+CompletionRep        0.587                      0.500 0.558       0.490
 Logit_Feat-Response              0.659                      0.687 0.592       0.544
 SC-10                            0.906                      0.758 0.652       0.673
 SC-Budget                        0.914                      0.802 0.690       0.690
@@ -79,9 +79,9 @@ ece of every method, per held out group:
 
 held_out                   mathematics  multiple choice knowledge  gpqa  truthfulqa
 method                                                                             
-DP-Response                      0.584                      0.191 0.156       0.178
-DP-Response-L1                   0.590                      0.188 0.157       0.178
-DP-Response+CompletionRep        0.559                      0.185 0.095       0.152
+DP-Response                      0.544                      0.188 0.160       0.177
+DP-Response-L1                   0.550                      0.183 0.164       0.178
+DP-Response+CompletionRep        0.519                      0.183 0.095       0.150
 Logit_Feat-Response              0.184                      0.085 0.120       0.040
 SC-10                            0.161                      0.125 0.158       0.203
 SC-Budget                        0.056                      0.078 0.088       0.142

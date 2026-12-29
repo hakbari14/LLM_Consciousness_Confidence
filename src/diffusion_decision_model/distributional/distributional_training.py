@@ -234,7 +234,7 @@ def feature_matrix(data, columns):
     return data[columns].to_numpy(dtype=float)
 
 
-def fit_and_predict(train, test, columns, standardize, class_weight):
+def fit_and_predict(train, test, columns, standardize, class_weight, *, return_coefficients=False):
     """The probability that each test sample is right, and whether the fit converged.
 
     A missing feature becomes its training mean; the scale, when set, is the training rows' too.
@@ -245,7 +245,12 @@ def fit_and_predict(train, test, columns, standardize, class_weight):
         warnings.simplefilter('ignore', category=ConvergenceWarning)
         model.fit(feature_matrix(train, columns), train['label'])
     converged = bool(np.all(model[-1].n_iter_ < MAX_ITER))
-    return model.predict_proba(feature_matrix(test, columns))[:, 1], converged
+    probability = model.predict_proba(feature_matrix(test, columns))[:, 1]
+    if return_coefficients:
+        # SimpleImputer drops columns missing throughout the training split.
+        names = model[0].get_feature_names_out(columns)
+        return probability, converged, pd.Series(model[-1].coef_[0], index=names)
+    return probability, converged
 
 
 def expected_calibration_error(labels, confidence, bins=10):
