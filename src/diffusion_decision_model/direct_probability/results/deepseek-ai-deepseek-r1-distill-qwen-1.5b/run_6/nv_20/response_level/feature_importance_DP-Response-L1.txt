@@ -1,26 +1,26 @@
 direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 20, run 6
-features of the DP methods: Final_Answer_Loss, Evidence_Gain_Loss at each step 0-19, and the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+features of the DP methods: the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
 feature importance: L1 logistic regression (C = 0.03) on the scaled features of DP-Response-L1, in the 20 hold-out splits of each benchmark
 kept: the share of the fits that keep the feature; size: the mean absolute weight over the benchmarks
 a benchmark's column: its mean weight, above 0 where a larger value means more likely right
 features that move together share their weight, so a dropped feature is not a useless one
 
-features kept: gsm8k 11, math500 2, aime 3, gpqa 1, mmlu 7, mmlu_pro 6, truthfulqa 10
+features kept: gsm8k 11, math500 2, aime 3, mmlu 7, mmlu_pro 6, truthfulqa 10
 
-benchmark                 kept  size  gsm8k  math500   aime  gpqa   mmlu  mmlu_pro  truthfulqa
-Std_IG                   0.614 0.171 -0.525   -0.027  0.000 0.000 -0.373    -0.170      -0.102
-IG_Slope                 0.543 0.088 -0.135   -0.016 -0.263 0.001  0.012     0.001       0.188
-Total_IG                 0.621 0.053 -0.020   -0.014 -0.011 0.016 -0.132     0.160      -0.014
-Top_3_IG_Ratio           0.286 0.048  0.129    0.000  0.000 0.000  0.000     0.000      -0.205
-IG_Variance              0.407 0.045  0.057    0.000  0.000 0.000  0.063     0.000       0.197
-Min_IG                   0.343 0.043 -0.121    0.000  0.000 0.006  0.000     0.175       0.000
-Negative_IG_Ratio        0.436 0.039 -0.074    0.000  0.000 0.000 -0.003    -0.016      -0.180
-Early_IG                 0.307 0.038 -0.106    0.000  0.000 0.000 -0.002     0.000      -0.158
-IG_Entropy               0.264 0.034 -0.042    0.000  0.000 0.000 -0.195    -0.000      -0.000
-IG_Autocorrelation_Lag_1 0.579 0.032 -0.035    0.000  0.000 0.002 -0.023     0.108      -0.055
-Linear_Fit_R2            0.586 0.030 -0.066    0.000 -0.045 0.000  0.063     0.015      -0.020
-Late_IG                  0.250 0.020  0.000   -0.094 -0.046 0.000  0.000     0.001       0.000
-Max_IG                   0.179 0.015  0.000    0.000  0.000 0.003 -0.019     0.000      -0.086
-IG_Sign_Changes          0.264 0.005  0.004   -0.001  0.000 0.000  0.002    -0.000      -0.030
-Middle_IG                0.064 0.001  0.000    0.000  0.000 0.000 -0.006     0.001       0.000
-Effective_Number         0.000 0.000  0.000    0.000  0.000 0.000  0.000     0.000       0.000
+benchmark                 kept  size  gsm8k  math500   aime   mmlu  mmlu_pro  truthfulqa
+Std_IG                   0.717 0.199 -0.525   -0.027  0.000 -0.373    -0.170      -0.102
+IG_Slope                 0.608 0.103 -0.135   -0.016 -0.263  0.012     0.001       0.188
+Total_IG                 0.633 0.059 -0.020   -0.014 -0.011 -0.132     0.160      -0.014
+Top_3_IG_Ratio           0.333 0.056  0.129    0.000  0.000  0.000     0.000      -0.205
+IG_Variance              0.475 0.053  0.057    0.000  0.000  0.063     0.000       0.197
+Min_IG                   0.333 0.049 -0.121    0.000  0.000  0.000     0.175       0.000
+Negative_IG_Ratio        0.508 0.045 -0.074    0.000  0.000 -0.003    -0.016      -0.180
+Early_IG                 0.358 0.044 -0.106    0.000  0.000 -0.002     0.000      -0.158
+IG_Entropy               0.308 0.040 -0.042    0.000  0.000 -0.195    -0.000      -0.000
+IG_Autocorrelation_Lag_1 0.650 0.037 -0.035    0.000  0.000 -0.023     0.108      -0.055
+Linear_Fit_R2            0.683 0.035 -0.066    0.000 -0.045  0.063     0.015      -0.020
+Late_IG                  0.292 0.024  0.000   -0.094 -0.046  0.000     0.001       0.000
+Max_IG                   0.192 0.018  0.000    0.000  0.000 -0.019     0.000      -0.086
+IG_Sign_Changes          0.308 0.006  0.004   -0.001  0.000  0.002    -0.000      -0.030
+Middle_IG                0.075 0.001  0.000    0.000  0.000 -0.006     0.001       0.000
+Effective_Number         0.000 0.000  0.000    0.000  0.000  0.000     0.000       0.000

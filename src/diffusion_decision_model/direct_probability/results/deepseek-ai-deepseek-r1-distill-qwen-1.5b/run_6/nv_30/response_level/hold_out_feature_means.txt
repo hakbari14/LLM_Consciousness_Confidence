@@ -1,67 +1,67 @@
 [DP-Response]
-                 feature      mean_coefficient  model_count
-                  Std_IG   -0.9481800522577304          140
-             IG_Variance   0.38766362232301627          140
-          Top_3_IG_Ratio   0.21693243915297272          140
-                  Min_IG  -0.18820861130966593          140
-        Effective_Number  -0.10776517905592528          140
-                 Late_IG  -0.06781171575912541          140
-       Negative_IG_Ratio -0.060824167666248194          140
-                  Max_IG   0.05886762928689269          140
-              IG_Entropy  0.050347894218332204          140
-                Early_IG  0.047713173937050164          140
-IG_Autocorrelation_Lag_1  0.035109220890431066          140
-                 Mean_IG -0.030409623793016444          140
-                Total_IG -0.030409623793012517          140
-           Linear_Fit_R2 -0.026470926504635763          140
-                IG_Slope   0.02027103098057899          140
-         IG_Sign_Changes -0.013675641560227051          140
-               Middle_IG -0.012035710155331633          140
+                 feature  mean_coefficient  model_count  gsm8k  math500  aime  mmlu  mmlu_pro  truthfulqa
+                  Std_IG             -1.13          120  -1.56    -2.08  0.43 -1.61     -1.70       -0.25
+             IG_Variance              0.46          120   0.78     1.05 -0.46  0.58      0.68        0.13
+          Top_3_IG_Ratio              0.29          120   1.55     0.15  0.90 -0.14      0.29       -1.01
+                  Min_IG             -0.22          120  -0.30    -0.47  0.05 -0.29     -0.15       -0.15
+        Effective_Number             -0.12          120   0.73    -0.03  0.43 -1.00     -0.20       -0.64
+              IG_Entropy              0.09          120   0.34    -0.13  0.51  0.21      0.01       -0.40
+                  Max_IG              0.07          120  -0.04     0.36  0.28 -0.10      0.16       -0.23
+                 Late_IG             -0.07          120   0.06    -0.23 -0.18 -0.11      0.00        0.02
+       Negative_IG_Ratio             -0.06          120  -0.06    -0.08  0.03  0.03     -0.06       -0.20
+                Early_IG              0.05          120  -0.04     0.18  0.14  0.08      0.00       -0.09
+                 Mean_IG             -0.04          120  -0.08    -0.01 -0.18 -0.03      0.09       -0.01
+                Total_IG             -0.04          120  -0.08    -0.01 -0.18 -0.03      0.09       -0.01
+IG_Autocorrelation_Lag_1              0.02          120  -0.07     0.26  0.15 -0.09      0.03       -0.15
+         IG_Sign_Changes             -0.02          120  -0.04     0.04 -0.01 -0.04      0.03       -0.09
+               Middle_IG             -0.02          120  -0.09    -0.08 -0.01  0.00      0.05        0.04
+           Linear_Fit_R2             -0.01          120  -0.10     0.04 -0.09  0.06      0.03       -0.03
+                IG_Slope             -0.01          120  -0.25     0.04 -0.24  0.15      0.06        0.20
 
 [DP-Response-L1]
-                 feature       mean_coefficient  model_count
-                  Std_IG   -0.30822515723520233          140
-              IG_Entropy   -0.13324732002101142          140
-                Total_IG   -0.05675812835133567          140
-                  Min_IG   -0.05669470098528833          140
-       Negative_IG_Ratio  -0.053369983535961195          140
-                 Late_IG  -0.048379688263080776          140
-                  Max_IG   -0.02806206942495878          140
-IG_Autocorrelation_Lag_1  -0.026883898580629652          140
-                IG_Slope  -0.023804651751453878          140
-             IG_Variance   0.018831395487800013          140
-         IG_Sign_Changes  -0.017937534653364205          140
-          Top_3_IG_Ratio   0.016569693407838627          140
-               Middle_IG     -0.004298685014091          140
-                Early_IG -0.0028469520254986187          140
-        Effective_Number -0.0020453631491821594          140
-           Linear_Fit_R2  0.0017901175941172148          140
+                 feature  mean_coefficient  model_count  gsm8k  math500  aime  mmlu  mmlu_pro  truthfulqa
+                  Std_IG             -0.36          120  -0.50    -0.29  0.00 -0.60     -0.78       -0.01
+              IG_Entropy             -0.15          120   0.00    -0.02  0.00 -0.34     -0.43       -0.10
+                Total_IG             -0.07          120  -0.13    -0.05 -0.18 -0.15      0.17       -0.08
+                  Min_IG             -0.06          120  -0.24    -0.07  0.00  0.00     -0.07       -0.00
+       Negative_IG_Ratio             -0.06          120  -0.04    -0.01  0.00 -0.00     -0.05       -0.24
+                 Late_IG             -0.06          120   0.00    -0.14 -0.16 -0.03      0.00        0.00
+                IG_Slope             -0.04          120  -0.21     0.01 -0.25  0.01     -0.00        0.18
+IG_Autocorrelation_Lag_1             -0.04          120  -0.06     0.02  0.00 -0.08      0.04       -0.16
+                  Max_IG             -0.03          120   0.00     0.08  0.00  0.00      0.00       -0.28
+          Top_3_IG_Ratio              0.03          120   0.16     0.00  0.00  0.00      0.00        0.00
+         IG_Sign_Changes             -0.02          120  -0.04     0.00  0.00 -0.01      0.00       -0.09
+             IG_Variance              0.02          120   0.00     0.05 -0.01  0.07      0.00        0.00
+               Middle_IG             -0.01          120  -0.06    -0.02  0.00 -0.00      0.05        0.00
+           Linear_Fit_R2              0.00          120  -0.07    -0.01 -0.02  0.08      0.06       -0.01
+                Early_IG             -0.00          120   0.01     0.04  0.00  0.03      0.00       -0.11
+        Effective_Number             -0.00          120   0.00     0.03  0.00 -0.03      0.00        0.00
 
 [DP-Response+CompletionRep]
-                 feature      mean_coefficient  model_count
-                  Std_IG   -0.8940597981595721          140
-             IG_Variance   0.37557203869218403          140
-    Representation_Score    0.3344022600964065          140
-                  Min_IG   -0.1806139750850912          140
-          Top_3_IG_Ratio   0.16577858117659397          140
-        Effective_Number  -0.12527570569725008          140
-                 Late_IG  -0.07234559583674025          140
-       Negative_IG_Ratio  -0.05866516993483875          140
-                Early_IG   0.05564824451264402          140
-                  Max_IG   0.04745378336613488          140
-IG_Autocorrelation_Lag_1  0.035707483222313006          140
-                 Mean_IG  -0.03373694730901864          140
-                Total_IG  -0.03373694730901585          140
-                IG_Slope  0.026004379714989312          140
-              IG_Entropy  0.022861102086717818          140
-           Linear_Fit_R2 -0.019651313888398247          140
-         IG_Sign_Changes -0.017337227673265485          140
-               Middle_IG -0.013771726133912476          140
+                 feature  mean_coefficient  model_count  gsm8k  math500  aime  mmlu  mmlu_pro  truthfulqa
+                  Std_IG             -1.06          120  -1.36    -2.08  0.55 -1.59     -1.59       -0.32
+             IG_Variance              0.45          120   0.71     1.04 -0.44  0.57      0.64        0.16
+    Representation_Score              0.36          120   0.66    -0.05  0.58  0.13      0.25        0.60
+          Top_3_IG_Ratio              0.23          120   1.29     0.14  0.82 -0.14      0.25       -0.98
+                  Min_IG             -0.21          120  -0.25    -0.47  0.08 -0.29     -0.14       -0.17
+        Effective_Number             -0.15          120   0.62    -0.03  0.43 -1.00     -0.21       -0.68
+                 Late_IG             -0.08          120   0.03    -0.23 -0.19 -0.11      0.00        0.03
+              IG_Entropy              0.06          120   0.23    -0.13  0.42  0.20     -0.01       -0.34
+                  Max_IG              0.06          120  -0.08     0.37  0.24 -0.11      0.13       -0.20
+                Early_IG              0.06          120  -0.01     0.18  0.17  0.08      0.00       -0.09
+       Negative_IG_Ratio             -0.06          120  -0.04    -0.08  0.02  0.03     -0.07       -0.19
+                 Mean_IG             -0.04          120  -0.06    -0.01 -0.21 -0.03      0.08       -0.01
+                Total_IG             -0.04          120  -0.06    -0.01 -0.21 -0.03      0.08       -0.01
+         IG_Sign_Changes             -0.02          120  -0.04     0.04 -0.03 -0.04      0.02       -0.09
+IG_Autocorrelation_Lag_1              0.02          120  -0.06     0.26  0.15 -0.09      0.03       -0.15
+               Middle_IG             -0.02          120  -0.07    -0.08 -0.04  0.00      0.05        0.04
+           Linear_Fit_R2             -0.00          120  -0.09     0.05 -0.06  0.06      0.03       -0.03
+                IG_Slope             -0.00          120  -0.16     0.04 -0.25  0.15      0.04        0.17
 
 [Logit_Feat-Response]
-                               feature     mean_coefficient  model_count
-                               Entropy  -0.3632609616745149          140
-                       Completion_Loss   0.2894901661699847          140
-                          Mean_Entropy -0.27628436548529833          140
-Length_Normalized_Sequence_Probability  0.18242481839966415          140
-                  Sequence_Probability -0.16427469316721635          140
+                               feature  mean_coefficient  model_count  gsm8k  math500  aime  mmlu  mmlu_pro  truthfulqa
+                          Mean_Entropy             -0.38          120  -1.70    -0.16  0.79 -0.69     -0.91        0.37
+                               Entropy             -0.38          120   0.67    -0.42  0.13 -0.29     -1.31       -1.05
+                       Completion_Loss              0.34          120   0.88    -0.27 -0.34 -0.01      0.83        0.95
+                  Sequence_Probability             -0.20          120  -1.19     0.18 -0.46  0.04      0.23       -0.02
+Length_Normalized_Sequence_Probability              0.12          120  -0.15    -0.48  1.30 -0.16     -0.30        0.48

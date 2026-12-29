@@ -100,7 +100,7 @@ METHODS = {level: {method: contents for method, contents in METHOD_CONTENTS.item
                    if method in BASELINES or f'-{level.capitalize()}' in method} for level in ['answer', 'response']}
 
 SETTING = [f'direct probability DDM, {MODEL}, nv {NUMBER_OF_EVIDENCE}, run {RUN_NUMBER}',
-           f'features of the DP methods: Final_Answer_Loss, Evidence_Gain_Loss at each step 0-{NUMBER_OF_EVIDENCE - 1}, and the IG features: '
+           f'features of the DP methods: the IG features: '
            + ', '.join(IG_FEATURES)]
 LEVEL_SETTING = {'answer': 'answer level: trained on one row per (question, answer), the average of its responses; scored on every response, with the confidence of its answer',
                  'response': 'response level: trained and scored on one row per response, with its own features'}
@@ -237,7 +237,7 @@ def hold_out(level, tables, split):
             confidence, _, coef = fit_and_predict(
                 train, test, chosen_columns(train, method), True, None, return_coefficients=True)
             # Zero for omitted candidates. Features outside this method are excluded from its vote.
-            coefficients[method] = coef.reindex(FEATURE_SETS[method], fill_value=0.0)
+            coefficients[method] = coef.reindex(FEATURE_SETS[method], fill_value=0.0).rename(test['benchmark'].iloc[0])
         if method.endswith('-L1'):
             weights[method] = l1_weights(train, FEATURE_SETS[method])
         known = ~np.isnan(confidence)
@@ -247,13 +247,15 @@ def hold_out(level, tables, split):
 
 
 def write_feature_means(level, coefficients):
-    """Average standardized final coefficients separately for each hold-out method."""
+    """Signed means across all fits and within each benchmark, separately for each method."""
     sections = []
     for method, values in coefficients.items():
-        fits = pd.DataFrame(values)
+        # Each coefficient Series is named after the benchmark of its hold-out split.
+        fits = pd.DataFrame(values).rename_axis('benchmark')
         report = pd.DataFrame({'mean_coefficient': fits.mean(), 'model_count': fits.count()})
+        report[BENCHMARKS] = fits.groupby(level='benchmark').mean().T[BENCHMARKS]
         report = report.sort_values('mean_coefficient', key=abs, ascending=False, kind='stable')
-        table = report.rename_axis('feature').reset_index().to_string(index=False, float_format=str)
+        table = report.rename_axis('feature').reset_index().to_string(index=False, float_format='{:.2f}'.format)
         sections.append(f'[{method}]\n{table}')
     directory = Path(OUT_DIRECTORY) / f"{level}_level"
     directory.mkdir(parents=True, exist_ok=True)

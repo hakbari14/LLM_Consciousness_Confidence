@@ -50,12 +50,11 @@ NUMBER_OF_EVIDENCE = 5
 RUN_NUMBER = 1
 OUT_DIRECTORY = f'src/diffusion_decision_model/distributional/results/{MODEL}/nv_{NUMBER_OF_EVIDENCE}'
 
-BENCHMARKS = ['gsm8k', 'math500', 'aime', 'gpqa', 'mmlu', 'mmlu_pro', 'truthfulqa']
+BENCHMARKS = ['gsm8k', 'math500', 'aime', 'mmlu', 'mmlu_pro', 'truthfulqa']
 
 # Benchmarks of the same kind are held out together, so none can lean on a sibling.
 HELD_OUT_GROUPS = {'mathematics': ['gsm8k', 'math500', 'aime'],
                    'multiple choice knowledge': ['mmlu', 'mmlu_pro'],
-                   'gpqa': ['gpqa'],
                    'truthfulqa': ['truthfulqa']}
 
 # A held out group with fewer of the rarer class than this is left out of the average.
