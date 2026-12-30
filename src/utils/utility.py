@@ -171,3 +171,14 @@ class my_utils(object):
                     # A token like ")}" still holds a part of the answer, "}." does not.
                     return i if text.startswith('}') else i + 1
         return None
+
+    @staticmethod
+    def refine_modelname(modelname: str) -> str:
+        if modelname is None: 
+            return None
+        
+        if modelname == 'meta-llama/Llama-3.1-8B-Instruct':
+            return '/home/hr_akbari/.cache/huggingface/hub/models--meta-llama--Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659'
+
+        return modelname
+

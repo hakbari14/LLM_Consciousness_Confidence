@@ -24,6 +24,7 @@ import torch.nn.functional as F
 import gc
 import json 
 from math import ceil
+from src.utils.utility import my_utils
 
 logging.basicConfig(
     filename="error.log",
@@ -478,8 +479,8 @@ class direct_probability_diffusion_decision_model(ABC):
         print(f"Accuracy: {accuracy:.2%}")
         
     def load_vllm_model(self) -> None:
-        self.model = LLM(model=self.modelname, tensor_parallel_size=1, trust_remote_code=True, tokenizer_mode='hf')
-        self.tokenizer = AutoTokenizer.from_pretrained(self.modelname)
+        self.model = LLM(model = my_utils.refine_modelname(self.modelname), tensor_parallel_size=1, trust_remote_code=True, tokenizer_mode='hf')
+        self.tokenizer = AutoTokenizer.from_pretrained(my_utils.refine_modelname(self.modelname))
         
        
     def load_model(self) -> None:
@@ -489,10 +490,10 @@ class direct_probability_diffusion_decision_model(ABC):
         bnb_4bit_compute_dtype = getattr(torch, "bfloat16"),
         bnb_4bit_use_double_quant = False,
         )
-        self.model = AutoModelForCausalLM.from_pretrained(self.modelname, quantization_config = bnb_config)
+        self.model = AutoModelForCausalLM.from_pretrained(my_utils.refine_modelname(self.modelname), quantization_config = bnb_config)
         self.model.config.use_cache = False
         self.model.config.pretraining_tp = 1        
-        self.tokenizer = AutoTokenizer.from_pretrained(self.modelname)
+        self.tokenizer = AutoTokenizer.from_pretrained(my_utils.refine_modelname(self.modelname))
         
     def released_gpu_memory(self) -> None:
         del self.model

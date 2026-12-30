@@ -7,13 +7,14 @@ import configparser
 import random
 import re
 from datasets import disable_caching
+from src.utils.utility import my_utils
 
 class dataset_handler(ABC): 
 
     def __init__(self, config : dataset_config):
         self.config: dataset_config = config
         self.config.validate()
-        self.tokenizer = AutoTokenizer.from_pretrained(self.config.get_model_name())
+        self.tokenizer = AutoTokenizer.from_pretrained(my_utils.refine_modelname(self.config.get_model_name()))
         self.prompt_config = configparser.ConfigParser()
         self.prompt_config.read('src/datasets/dataset_prompt.cfg')
 

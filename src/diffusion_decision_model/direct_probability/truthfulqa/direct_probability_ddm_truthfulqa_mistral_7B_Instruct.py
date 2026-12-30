@@ -3,11 +3,10 @@ from src.datasets.confidence.truthfulqa.truthfulqa_dataset_deepSeek_r1_distill_q
 from src.datasets.dataset_config import dataset_config
 from src.logger.diffusion_decision_model.direct_probability.direct_probability_ddm_logger import direct_probability_ddm_logger
 
-class direct_probability_diffusion_decision_model_truthfulqa_deepSeek_r1_distill_qwen_1_5B(direct_probability_diffusion_decision_model): 
+class direct_probability_ddm_truthfulqa_mistral_7B_Instruct(direct_probability_diffusion_decision_model): 
 
     def __init__(self, modelname, number_of_evidence: int) -> None:
         super().__init__(modelname, number_of_evidence)
-        
 
     def get_dataset(self) -> truthfulqa_dataset_deepSeek_r1_distill_qwen_1_5B:
         if self.dataset is None:
@@ -22,9 +21,10 @@ class direct_probability_diffusion_decision_model_truthfulqa_deepSeek_r1_distill
         return direct_probability_ddm_logger(log_file_name = f'logs/diffusion_decision_model/direct_probability/truthfulqa/{self.get_modelname_dir()}/run_{run_number}/direct_probability_diffusion_decision_model_truthfulqa{self.get_number_of_evidence_dir()}.csv')
 
 
-for nv in [10, 20, 30]:
+for nv in [10, 20, 30, 40, 50]:
     print(f"{'*' * 100}  Number Of Evidence {nv}  {'*' * 100}")
-    t = direct_probability_diffusion_decision_model_truthfulqa_deepSeek_r1_distill_qwen_1_5B(modelname='deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B', number_of_evidence=nv)
-    t.run(run_number=6)
-    t.baseline_features_extractor(run_number=6)
+    t = direct_probability_ddm_truthfulqa_mistral_7B_Instruct(modelname='mistralai/Mistral-7B-Instruct-v0.3', number_of_evidence=nv)
+    t.run(run_number=1)
+    t.baseline_features_extractor(run_number=1)
     print(f"{'*' * 210}")
+
