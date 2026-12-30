@@ -1,0 +1,26 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 50, run 6
+features of the DP methods: the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+feature importance: L1 logistic regression (C = 0.03) on the scaled features of DP-Answer-FeatThenAvg-L1, in the 20 hold-out splits of each benchmark
+kept: the share of the fits that keep the feature; size: the mean absolute weight over the benchmarks
+a benchmark's column: its mean weight, above 0 where a larger value means more likely right
+features that move together share their weight, so a dropped feature is not a useless one
+
+features kept: gsm8k 7, math500 0, aime 1, mmlu 2, mmlu_pro 2, truthfulqa 4
+
+benchmark                 kept  size  gsm8k  math500   aime   mmlu  mmlu_pro  truthfulqa
+Std_IG                   0.458 0.059 -0.217    0.000  0.000 -0.086    -0.049       0.000
+Total_IG                 0.300 0.049 -0.280    0.000  0.000 -0.005     0.002      -0.006
+Negative_IG_Ratio        0.333 0.045 -0.028    0.000  0.000 -0.000     0.000      -0.240
+Early_IG                 0.317 0.032  0.030    0.000  0.003  0.000     0.000      -0.162
+IG_Slope                 0.417 0.025 -0.099    0.000 -0.021  0.000     0.000       0.029
+Max_IG                   0.175 0.017  0.000    0.000  0.000 -0.102     0.000      -0.000
+Linear_Fit_R2            0.208 0.016 -0.088    0.000  0.000  0.000     0.004      -0.001
+Min_IG                   0.142 0.013  0.000    0.000  0.000  0.000     0.077       0.000
+IG_Autocorrelation_Lag_1 0.200 0.006 -0.031    0.000  0.000  0.000     0.001      -0.002
+Late_IG                  0.075 0.004 -0.022    0.000  0.000  0.000     0.000       0.000
+IG_Sign_Changes          0.083 0.001  0.003    0.000  0.000  0.000     0.000      -0.005
+IG_Variance              0.008 0.000  0.000    0.000  0.000  0.000     0.000       0.000
+Top_3_IG_Ratio           0.000 0.000  0.000    0.000  0.000  0.000     0.000       0.000
+Effective_Number         0.000 0.000  0.000    0.000  0.000  0.000     0.000       0.000
+IG_Entropy               0.000 0.000  0.000    0.000  0.000  0.000     0.000       0.000
+Middle_IG                0.000 0.000  0.000    0.000  0.000  0.000     0.000       0.000

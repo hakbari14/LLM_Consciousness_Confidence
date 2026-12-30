@@ -1,0 +1,26 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 40, run 6
+features of the DP methods: the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+feature importance: L1 logistic regression (C = 0.03) on the scaled features of DP-Response-L1, in the 20 hold-out splits of each benchmark
+kept: the share of the fits that keep the feature; size: the mean absolute weight over the benchmarks
+a benchmark's column: its mean weight, above 0 where a larger value means more likely right
+features that move together share their weight, so a dropped feature is not a useless one
+
+features kept: gsm8k 7, math500 2, aime 4, mmlu 7, mmlu_pro 9, truthfulqa 10
+
+benchmark                 kept  size  gsm8k  math500   aime   mmlu  mmlu_pro  truthfulqa
+Std_IG                   0.633 0.175 -0.152   -0.114  0.000 -0.425    -0.360       0.000
+IG_Slope                 0.692 0.120 -0.212    0.000 -0.282  0.025     0.017       0.184
+Total_IG                 0.775 0.098 -0.327   -0.002 -0.072 -0.088     0.073      -0.026
+Negative_IG_Ratio        0.592 0.067 -0.095    0.000 -0.009 -0.002    -0.053      -0.241
+IG_Entropy               0.417 0.059  0.000    0.000  0.000 -0.142    -0.187      -0.026
+Max_IG                   0.192 0.044 -0.002    0.000  0.000 -0.001     0.000      -0.264
+Linear_Fit_R2            0.650 0.030 -0.093    0.000 -0.006  0.043     0.020      -0.020
+IG_Autocorrelation_Lag_1 0.592 0.021 -0.001    0.000  0.044 -0.027     0.044      -0.008
+Min_IG                   0.342 0.019 -0.032    0.000  0.000  0.000     0.069      -0.014
+Early_IG                 0.275 0.017 -0.005    0.000  0.000 -0.002     0.000      -0.095
+Late_IG                  0.308 0.016  0.000   -0.031 -0.008  0.000     0.001      -0.056
+IG_Sign_Changes          0.392 0.011 -0.001    0.000  0.000  0.002     0.041      -0.020
+IG_Variance              0.233 0.009  0.000    0.000 -0.001  0.028     0.000       0.025
+Top_3_IG_Ratio           0.108 0.004  0.026    0.000  0.000  0.000     0.000       0.000
+Middle_IG                0.108 0.002  0.000    0.000  0.000 -0.001     0.010       0.001
+Effective_Number         0.008 0.000  0.000    0.000 -0.000  0.000     0.000       0.000

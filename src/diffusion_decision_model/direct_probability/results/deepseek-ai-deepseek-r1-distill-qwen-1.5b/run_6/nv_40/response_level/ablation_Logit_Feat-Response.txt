@@ -1,0 +1,105 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 40, run 6
+features of the DP methods: the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+response level: trained and scored on one row per response, with its own features
+each benchmark of a held out group is scored on its own, and the group shows their mean
+trained methods: logistic regression, trained on every group but the one held out, fitted four ways:
+    standardize False / True, class weight none / balanced
+features of Logit_Feat-Response: one row per response: its loss, sequence probability, length normalized probability, entropy, mean entropy
+
+held out groups:
+    mathematics                gsm8k, math500, aime
+    multiple choice knowledge  mmlu, mmlu_pro
+    truthfulqa                 truthfulqa
+
+benchmarks:
+    gsm8k         1319 questions  13138 responses   76% right
+    math500        410 questions   3123 responses   96% right
+    aime           256 questions   1454 responses   75% right
+    mmlu           568 questions   5485 responses   48% right
+    mmlu_pro       527 questions   4647 responses   34% right
+    truthfulqa     684 questions   6805 responses   36% right
+
+self consistency confidence (SC-10), every benchmark pooled, nothing held out
+-----------------------------------------------------------------------------------------------------------------------------------
+Accuracy : 0.5988
+ROC : 0.8679
+ECE : 0.0481
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+held out as a domain: mathematics
+
+===================================================================================================================================
+== ablation, features: Logit_Feat-Response, held out: gsm8k,math500,aime
+===================================================================================================================================
+held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
+-----------------------------------------------------------------------------------------------------------------------------------
+gsm8k,math500,aime  response Logit_Feat-Response         False      none   ok  16937 17715     3663   0.648   0.024     0.169   0.007
+gsm8k,math500,aime  response Logit_Feat-Response         False  balanced   ok  16937 17715     3663   0.651   0.024     0.123   0.005
+gsm8k,math500,aime  response Logit_Feat-Response          True      none   ok  16937 17715     3663   0.654   0.024     0.166   0.007
+gsm8k,math500,aime  response Logit_Feat-Response          True  balanced   ok  16937 17715     3663   0.658   0.024     0.124   0.006
+gsm8k,math500,aime         - SC-10                           -         -   ok      0 17715     3663   0.891   0.029     0.164   0.008
+gsm8k,math500,aime         - SC-Budget                       -         -   ok      0 17714     3662   0.922   0.018     0.051   0.006
+gsm8k,math500,aime         - Sum-Loss                        -         -   ok      0 17715     3663   0.705   0.021     0.179   0.006
+gsm8k,math500,aime         - Mean-Loss                       -         -   ok      0 17715     3663   0.646   0.024     0.176   0.012
+gsm8k,math500,aime         - Sum-Ent                         -         -   ok      0 17715     3663   0.709   0.021     0.178   0.006
+gsm8k,math500,aime         - Mean-Ent                        -         -   ok      0 17715     3663   0.652   0.024     0.189   0.011
+gsm8k,math500,aime         - Mean-Prob                       -         -   ok      0 17715     3663   0.645   0.024     0.124   0.007
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+held out as a domain: multiple choice knowledge
+
+===================================================================================================================================
+== ablation, features: Logit_Feat-Response, held out: mmlu,mmlu_pro
+===================================================================================================================================
+held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
+-----------------------------------------------------------------------------------------------------------------------------------
+mmlu,mmlu_pro       response Logit_Feat-Response         False      none   ok  24520 10132     4216   0.689   0.011     0.080   0.009
+mmlu,mmlu_pro       response Logit_Feat-Response         False  balanced   ok  24520 10132     4216   0.689   0.011     0.124   0.008
+mmlu,mmlu_pro       response Logit_Feat-Response          True      none   ok  24520 10132     4216   0.664   0.011     0.080   0.009
+mmlu,mmlu_pro       response Logit_Feat-Response          True  balanced   ok  24520 10132     4216   0.664   0.011     0.131   0.008
+mmlu,mmlu_pro              - SC-10                           -         -   ok      0 10132     4216   0.767   0.010     0.118   0.012
+mmlu,mmlu_pro              - SC-Budget                       -         -   ok      0 10132     4216   0.808   0.010     0.073   0.009
+mmlu,mmlu_pro              - Sum-Loss                        -         -   ok      0 10132     4216   0.626   0.008     0.406   0.011
+mmlu,mmlu_pro              - Mean-Loss                       -         -   ok      0 10132     4216   0.678   0.011     0.091   0.011
+mmlu,mmlu_pro              - Sum-Ent                         -         -   ok      0 10132     4216   0.633   0.009     0.403   0.011
+mmlu,mmlu_pro              - Mean-Ent                        -         -   ok      0 10132     4216   0.685   0.011     0.106   0.013
+mmlu,mmlu_pro              - Mean-Prob                       -         -   ok      0 10132     4216   0.675   0.011     0.236   0.010
+-----------------------------------------------------------------------------------------------------------------------------------
+
+===================================================================================================================================
+== ablation, features: Logit_Feat-Response, held out: truthfulqa
+===================================================================================================================================
+held out              target method                     scaled    weight  fit  train  test minority     ROC   ROCsd       ECE   ECEsd
+-----------------------------------------------------------------------------------------------------------------------------------
+truthfulqa          response Logit_Feat-Response         False      none   ok  27847  6805     2482   0.538   0.013     0.045   0.008
+truthfulqa          response Logit_Feat-Response         False  balanced   ok  27847  6805     2482   0.537   0.013     0.137   0.012
+truthfulqa          response Logit_Feat-Response          True      none   ok  27847  6805     2482   0.544   0.013     0.036   0.007
+truthfulqa          response Logit_Feat-Response          True  balanced   ok  27847  6805     2482   0.545   0.013     0.137   0.012
+truthfulqa                 - SC-10                           -         -   ok      0  6805     2482   0.680   0.015     0.206   0.015
+truthfulqa                 - SC-Budget                       -         -   ok      0  6805     2482   0.698   0.015     0.135   0.012
+truthfulqa                 - Sum-Loss                        -         -   ok      0  6805     2482   0.566   0.011     0.495   0.017
+truthfulqa                 - Mean-Loss                       -         -   ok      0  6805     2482   0.520   0.013     0.120   0.016
+truthfulqa                 - Sum-Ent                         -         -   ok      0  6805     2482   0.567   0.010     0.489   0.016
+truthfulqa                 - Mean-Ent                        -         -   ok      0  6805     2482   0.519   0.013     0.139   0.022
+truthfulqa                 - Mean-Prob                       -         -   ok      0  6805     2482   0.537   0.013     0.226   0.012
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+MAIN AVERAGE, over these 3 held out groups: mathematics, multiple choice knowledge, truthfulqa
+every benchmark counted exactly once, the domains held out together,
+and only groups carrying at least 30 of the rarer class
+
+  target              method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
+response Logit_Feat-Response       False         none    0.625       0.010 0.098   0.005
+response Logit_Feat-Response       False     balanced    0.625       0.010 0.128   0.005
+response Logit_Feat-Response        True         none    0.621       0.010 0.094   0.004
+response Logit_Feat-Response        True     balanced    0.622       0.010 0.131   0.005
+       -               SC-10           -            -    0.779       0.011 0.163   0.007
+       -           SC-Budget           -            -    0.809       0.009 0.086   0.005
+       -            Sum-Loss           -            -    0.632       0.008 0.360   0.007
+       -           Mean-Loss           -            -    0.615       0.010 0.129   0.008
+       -             Sum-Ent           -            -    0.636       0.008 0.357   0.007
+       -            Mean-Ent           -            -    0.619       0.010 0.145   0.009
+       -           Mean-Prob           -            -    0.619       0.010 0.196   0.006

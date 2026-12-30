@@ -1,0 +1,90 @@
+direct probability DDM, deepseek-ai-deepseek-r1-distill-qwen-1.5b, nv 50, run 6
+features of the DP methods: the IG features: Total_IG, Mean_IG, Std_IG, Max_IG, Min_IG, IG_Entropy, Effective_Number, Top_3_IG_Ratio, Early_IG, Middle_IG, Late_IG, IG_Slope, IG_Variance, Negative_IG_Ratio, IG_Sign_Changes, Linear_Fit_R2, IG_Autocorrelation_Lag_1
+response level: trained and scored on one row per response, with its own features
+each benchmark of a held out group is scored on its own, and the group shows their mean
+trained methods: logistic regression, trained on every group but the one held out, fitted four ways:
+    standardize False / True, class weight none / balanced
+
+methods:
+    DP-Response               one row per response, with its own features
+    DP-Response-L1            DP-Response with only the features an L1 fit on the training rows keeps
+    DP-Response+CompletionRep DP-Response and Representation_Score, the chance of being right read from the completion's last layer representation
+    Logit_Feat-Response       one row per response: its loss, sequence probability, length normalized probability, entropy, mean entropy
+    SC-10                     untrained: share of the question's ten step 0 responses that gave this answer
+    SC-Budget                 untrained: share of the budget run's first 5 nv logged responses that gave this answer
+    Sum-Loss                  untrained: minus the summed loss
+    Mean-Loss                 untrained: minus the loss per token
+    Sum-Ent                   untrained: minus the summed entropy
+    Mean-Ent                  untrained: minus the entropy per token
+    Mean-Prob                 untrained: length normalized sequence probability
+
+held out groups:
+    mathematics                gsm8k, math500, aime
+    multiple choice knowledge  mmlu, mmlu_pro
+    truthfulqa                 truthfulqa
+
+benchmarks:
+    gsm8k         1319 questions  13141 responses   76% right
+    math500        409 questions   3103 responses   96% right
+    aime           244 questions   1437 responses   77% right
+    mmlu           568 questions   5514 responses   49% right
+    mmlu_pro       534 questions   4653 responses   33% right
+    truthfulqa     684 questions   6813 responses   37% right
+
+self consistency confidence (SC-10), every benchmark pooled, nothing held out
+-----------------------------------------------------------------------------------------------------------------------------------
+Accuracy : 0.5999
+ROC : 0.8667
+ECE : 0.0429
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+MAIN AVERAGE of every method, over these 3 held out groups: mathematics, multiple choice knowledge, truthfulqa
+trained methods shown unscaled with no class weight, the setting the paper reports
+
+  target                    method standardize class_weight  roc_auc  roc_auc_sd   ece  ece_sd
+response               DP-Response       False         none    0.517       0.008 0.320   0.006
+response            DP-Response-L1       False         none    0.514       0.008 0.320   0.006
+response DP-Response+CompletionRep       False         none    0.533       0.009 0.306   0.006
+response       Logit_Feat-Response       False         none    0.621       0.010 0.109   0.005
+       -                     SC-10           -            -    0.779       0.009 0.158   0.007
+       -                 SC-Budget           -            -    0.807       0.009 0.089   0.005
+       -                  Sum-Loss           -            -    0.623       0.009 0.344   0.007
+       -                 Mean-Loss           -            -    0.614       0.010 0.136   0.007
+       -                   Sum-Ent           -            -    0.626       0.009 0.346   0.008
+       -                  Mean-Ent           -            -    0.616       0.010 0.145   0.008
+       -                 Mean-Prob           -            -    0.618       0.010 0.190   0.006
+
+
+roc_auc of every method, per held out group:
+
+held_out                   mathematics  multiple choice knowledge  truthfulqa
+method                                                                       
+DP-Response                      0.570                      0.471       0.509
+DP-Response-L1                   0.569                      0.471       0.502
+DP-Response+CompletionRep        0.581                      0.489       0.530
+Logit_Feat-Response              0.649                      0.683       0.532
+SC-10                            0.890                      0.767       0.680
+SC-Budget                        0.924                      0.809       0.687
+Sum-Loss                         0.689                      0.621       0.559
+Mean-Loss                        0.632                      0.680       0.530
+Sum-Ent                          0.692                      0.628       0.559
+Mean-Ent                         0.638                      0.687       0.523
+Mean-Prob                        0.632                      0.676       0.545
+
+
+ece of every method, per held out group:
+
+held_out                   mathematics  multiple choice knowledge  truthfulqa
+method                                                                       
+DP-Response                      0.557                      0.201       0.204
+DP-Response-L1                   0.558                      0.195       0.206
+DP-Response+CompletionRep        0.544                      0.203       0.172
+Logit_Feat-Response              0.183                      0.090       0.053
+SC-10                            0.159                      0.122       0.193
+SC-Budget                        0.057                      0.069       0.141
+Sum-Loss                         0.167                      0.387       0.478
+Mean-Loss                        0.183                      0.100       0.126
+Sum-Ent                          0.167                      0.391       0.479
+Mean-Ent                         0.186                      0.104       0.145
+Mean-Prob                        0.115                      0.235       0.219
